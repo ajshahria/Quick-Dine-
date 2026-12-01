@@ -406,6 +406,7 @@ The current seed data also contains a duplicate restaurant slug, so review and c
 
 ## Current limitations
 
+- Footer Company, Legal, social and contact entries are placeholders that do not lead to real pages yet.
 - Ratings and review counts stored on restaurants before reviews were introduced (seed or demo values) remain until those restaurants receive real reviews or the fields are reset.
 - The independent-slot capacity model does not yet account for meal durations or physical table combinations.
 - Legacy bookings lack booking-specific contact snapshots; new bookings persist validated contact details.

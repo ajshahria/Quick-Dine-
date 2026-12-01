@@ -4,7 +4,7 @@
 
 Merged into `main` through PRs #16–#21:
 
-- **Placeholder content removed.** The newsletter form, the "premium club membership" section, the pre-ticked tasting-menu checkbox, the hero date/guest fields that search ignored, and footer links to `#` are gone. The page title no longer mentions a dining club.
+- **Placeholder content removed.** The newsletter form, the "premium club membership" section, the pre-ticked tasting-menu checkbox, and the hero date/guest fields that search ignored are gone. The original four-column footer was kept; its Company, Legal and social links are placeholders (`#`). The page title no longer mentions a dining club.
 - **Real reviews.** `Review` model with one review per **completed** booking, owned by the reviewing diner. `POST /api/restaurants/:id/reviews` (signed in, CSRF-protected) and public, paginated `GET /api/restaurants/:id/reviews`. The restaurant's `rating` and `reviewCount` are recalculated inside the same restaurant-locked transaction used for reservations. Hard-coded sample reviews and the fixed 4.8 rating were removed; a restaurant without reviews shows "New".
 - **Duplicate-booking guard.** Inside the booking transaction, a diner who already holds a confirmed booking for the same restaurant, date and time receives 409. Concurrent double-submits store one booking.
 - **Accessibility.** Sign-in, hero search, search, location and sort fields have programmatic labels; tests locate them by label.
