@@ -42,10 +42,10 @@ The supported contribution is an implemented and tested integration for this pro
 1. Model reservation durations and physical table combinations to detect cross-slot overlap.
 2. Run a consented restaurant pilot, recording genuine-user provenance, task completion and operational feedback.
 3. Add account verification, password recovery and stronger protection for administrator accounts.
-4. Add booking idempotency keys to prevent duplicate reservations after uncertain network retries.
+4. Add booking idempotency keys for retries that change the slot or party size; same-slot duplicates are already rejected (December 2026).
 5. Introduce a waitlist and cancellation notifications with explicit communication preferences.
 6. Add structured observability, alerting and tested database backup/restore procedures.
-7. Evaluate per-slot contention control and pagination after representative load measurements identify bottlenecks.
+7. Evaluate per-slot contention control after representative load measurements identify bottlenecks; extend pagination (implemented for restaurant search and reviews) to owner and diner booking lists.
 8. Audit keyboard/screen-reader accessibility and test layouts with diverse devices and users.
 
 Each improvement needs its own acceptance criteria and evaluation. None is presented as already implemented.

@@ -31,6 +31,7 @@ Visit the live application at [https://quick-dine-jade.vercel.app/](https://quic
 - Search restaurants by keyword and location.
 - Filter by cuisine and price range.
 - Sort restaurant results by price.
+- Load search results 12 at a time with "Load more".
 - View restaurant descriptions, cuisine, chef, address, price range, and available dining slots.
 - Check remaining seat capacity for a selected date and time.
 - Register and sign in with a persistent JWT session.
@@ -39,6 +40,7 @@ Visit the live application at [https://quick-dine-jade.vercel.app/](https://quic
 - Receive a unique booking reference after confirmation.
 - View upcoming reservations and dining history.
 - Cancel an active reservation.
+- Review a completed visit (one review per visit); restaurant ratings and review counts come only from these reviews.
 - Browse restaurant recommendations from the dashboard.
 
 ### For restaurant owners
@@ -51,6 +53,7 @@ Visit the live application at [https://quick-dine-jade.vercel.app/](https://quic
 - Update an approved restaurant profile and capacity.
 - Review restaurant bookings with diner details and special requests.
 - Mark reservations as confirmed, cancelled, or completed.
+- See 30-day Insights: bookings, guests, completed visits, cancellation rate, guests per day and occupancy per time slot.
 
 ### For administrators
 
@@ -298,7 +301,7 @@ Run these from `server/`:
 | `/restaurant/:slug` | Public | Restaurant details and availability |
 | `/booking/:slug` | Signed-in users | Booking confirmation |
 | `/dashboard` | Signed-in users | Personal reservations and history |
-| `/owner/dashboard` | Owners | Restaurant profile and booking management |
+| `/owner/dashboard` | Owners | Restaurant profile, booking management and Insights |
 | `/admin/dashboard` | Administrators | Approvals and platform analytics |
 
 ## API overview
@@ -308,9 +311,9 @@ The client uses endpoints under `/api`:
 | API area | Base path | Capabilities |
 |---|---|---|
 | Authentication | `/api/auth` | Register, login, restore current user |
-| Restaurants | `/api/restaurants` | Search, featured venues, details, availability |
+| Restaurants | `/api/restaurants` | Search (optional `page`/`limit` paging), featured venues, details, availability, reviews (`/:id/reviews`) |
 | Bookings | `/api/bookings` | Create, list, and cancel diner bookings |
-| Owner portal | `/api/owner` | Restaurant registration/profile and booking status |
+| Owner portal | `/api/owner` | Restaurant registration/profile, booking status, 30-day analytics (`/analytics`) |
 | Administration | `/api/admin` | Restaurant approval and platform statistics |
 
 Protected endpoints require the session cookie issued at login. Mutations also require the `X-CSRF-Token` header obtained from `GET /api/auth/csrf`; the shared frontend API client handles this. Logout uses `POST /api/auth/logout` and revokes the server session.
@@ -344,10 +347,11 @@ Only approved restaurants appear in public discovery and accept bookings.
 
 1. A diner selects a restaurant, date, party size, and available time.
 2. The protected confirmation page collects the occasion and special requests.
-3. The API verifies that the restaurant is approved and enough seats remain.
+3. The API verifies that the restaurant is approved, enough seats remain, and the diner does not already hold a confirmed booking for that restaurant, date and time.
 4. A confirmed booking is stored with a generated `GR-XXXXXXXX` reference.
 5. The diner may cancel the booking.
 6. The restaurant owner may cancel it or mark it completed.
+7. After a booking is completed, the diner may review that visit once.
 
 Only confirmed bookings consume the restaurant's slot capacity.
 
@@ -402,7 +406,7 @@ The current seed data also contains a duplicate restaurant slug, so review and c
 
 ## Current limitations
 
-- Reviews, displayed aggregate ratings, newsletter submission, and several footer links are currently static UI content.
+- Ratings and review counts stored on restaurants before reviews were introduced (seed or demo values) remain until those restaurants receive real reviews or the fields are reset.
 - The independent-slot capacity model does not yet account for meal durations or physical table combinations.
 - Legacy bookings lack booking-specific contact snapshots; new bookings persist validated contact details.
 - The automated suites pass locally and in CI. Diner and owner/admin live checks pass for the recorded workflows. The [18 October evaluation supplement](docs/VERIFICATION_RESULTS_2026-10-18.md) records deployed-data capacity comparisons and paced hosted measurements. Genuine customer provenance remains unknown; these results do not establish pilot adoption or maximum sustainable load.
