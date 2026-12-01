@@ -1,0 +1,2 @@
+participant,date,device,consent,t1_outcome,t1_seconds,t2_outcome,t2_seconds,t3_outcome,t3_seconds,t4_outcome,t4_seconds,t5_outcome,t5_seconds,sus_q1,sus_q2,sus_q3,sus_q4,sus_q5,sus_q6,sus_q7,sus_q8,sus_q9,sus_q10,most_confusing,would_change
+EXAMPLE,2026-12-03,laptop,yes,1,95,1,140,0.5,210,1,80,,,4,2,4,1,4,2,5,1,4,2,example: could not find the review button,example: show booking date on confirmation
