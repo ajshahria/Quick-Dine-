@@ -148,8 +148,11 @@ function commonPages() {
 describe("complete page journeys",()=>{
   it("home loads featured dining and searches by text",async()=>{
     commonPages();wrapper(<App/>);await screen.findByText("Test Table");
-    await userEvent.type(screen.getByPlaceholderText("Search cuisines, restaurants..."),"Italian");
-    await userEvent.type(screen.getByPlaceholderText(/Location/i),"Sylhet");
+    expect(screen.queryByText(/Inner Circle|Club Membership/i)).toBeNull();
+    expect(document.querySelectorAll('a[href="#"]')).toHaveLength(0);expect(screen.getByRole("link",{name:"My Bookings"})).toHaveAttribute("href","/dashboard");
+    expect(screen.queryByRole("combobox")).toBeNull();
+    await userEvent.type(screen.getByLabelText("Search restaurants or cuisines"),"Italian");
+    await userEvent.type(screen.getByLabelText("Location"),"Sylhet");
     await userEvent.click(screen.getByRole("button",{name:/Find.*Table|Search/i}));
     await screen.findByPlaceholderText("Search cuisine or name...");
   });
@@ -203,18 +206,18 @@ describe("complete page journeys",()=>{
     wrapper(<Search/>,"/search");await screen.findByText("Test Table");
     await userEvent.click(screen.getByRole("button",{name:"Italian",exact:true}));await userEvent.click(screen.getByRole("button",{name:"Italian",exact:true}));
     await userEvent.click(screen.getByRole("button",{name:"$$",exact:true}));await userEvent.click(screen.getByRole("button",{name:"$$",exact:true}));
-    await userEvent.type(screen.getByPlaceholderText("Search cuisine or name..."),"test{Enter}");
-    await userEvent.type(screen.getByPlaceholderText("Location..."),"Sylhet{Enter}");
-    await userEvent.selectOptions(screen.getByRole("combobox"),"price_low");
+    await userEvent.type(screen.getByLabelText("Search restaurants or cuisines"),"test{Enter}");
+    await userEvent.type(screen.getByLabelText("Location"),"Sylhet{Enter}");
+    await userEvent.selectOptions(screen.getByLabelText("SORT BY:"),"price_low");
     await userEvent.click(screen.getByRole("button",{name:"Clear All",exact:true}));expect(screen.getByPlaceholderText("Search cuisine or name...")).toHaveValue("");
   });
   it("real login modal submits and closes",async()=>{
-    wrapper(<App/>,"/dashboard");await userEvent.click(await screen.findByText("AUTHENTICATE"));await userEvent.type(screen.getByPlaceholderText("you@example.com"),"account@example.test");await userEvent.type(screen.getByPlaceholderText("••••••••"),"Password123!");
+    wrapper(<App/>,"/dashboard");await userEvent.click(await screen.findByText("AUTHENTICATE"));await userEvent.type(screen.getByLabelText("EMAIL ADDRESS"),"account@example.test");await userEvent.type(screen.getByLabelText("PASSWORD"),"Password123!");
     commonPages();await userEvent.click(screen.getByRole("button",{name:"LOGIN",exact:true}));await screen.findByText(/Welcome back, Account/);expect(screen.queryByPlaceholderText("you@example.com")).not.toBeInTheDocument();
   });
   it("real registration modal sends owner choice and closes",async()=>{
     wrapper(<App/>,"/dashboard");await userEvent.click(await screen.findByText("AUTHENTICATE"));await userEvent.click(screen.getByRole("button",{name:"SIGN UP",exact:true}));
-    await userEvent.type(screen.getByPlaceholderText("Sarah Jenkins"),"New Owner");await userEvent.type(screen.getByPlaceholderText("you@example.com"),"new@example.test");await userEvent.type(screen.getByPlaceholderText("••••••••"),"Password123!");await userEvent.type(screen.getByPlaceholderText("+1 (555) 000-0000"),"01712345678");await userEvent.click(screen.getByLabelText("I am a Restaurant Owner / Manager"));
+    await userEvent.type(screen.getByLabelText("FULL NAME"),"New Owner");await userEvent.type(screen.getByLabelText("EMAIL ADDRESS"),"new@example.test");await userEvent.type(screen.getByLabelText("PASSWORD"),"Password123!");await userEvent.type(screen.getByPlaceholderText("+1 (555) 000-0000"),"01712345678");await userEvent.click(screen.getByLabelText("I am a Restaurant Owner / Manager"));
     commonPages();await userEvent.click(screen.getByRole("button",{name:"CREATE ACCOUNT"}));await screen.findByText(/Welcome back, Account/);
   });
 });

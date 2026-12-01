@@ -104,7 +104,7 @@ export default function AuthModal() {
                             {/* Name Field (Register Only) */}
                             {!isLoginTab && (
                                 <div className="space-y-1">
-                                    <label className="block text-left text-[10px] font-medium text-black/55 tracking-wider uppercase">
+                                    <label htmlFor="auth-name" className="block text-left text-[10px] font-medium text-black/55 tracking-wider uppercase">
                                         FULL NAME
                                     </label>
                                     <div className="relative">
@@ -112,6 +112,7 @@ export default function AuthModal() {
                                             <User size={16} />
                                         </span>
                                         <input
+                                            id="auth-name"
                                             type="text"
                                             required={!isLoginTab}
                                             value={name}
@@ -125,7 +126,7 @@ export default function AuthModal() {
 
                             {/* Email Field */}
                             <div className="space-y-1">
-                                <label className="block text-left text-[10px] font-medium text-black/55 tracking-wider uppercase">
+                                <label htmlFor="auth-email" className="block text-left text-[10px] font-medium text-black/55 tracking-wider uppercase">
                                     EMAIL ADDRESS
                                 </label>
                                 <div className="relative">
@@ -133,6 +134,7 @@ export default function AuthModal() {
                                         <Mail size={16} />
                                     </span>
                                     <input
+                                        id="auth-email"
                                         type="email"
                                         required
                                         value={email}
@@ -146,7 +148,7 @@ export default function AuthModal() {
                             {/* Phone Field (Register Only) */}
                             {!isLoginTab && (
                                 <div className="space-y-1">
-                                    <label className="block text-left text-[10px] font-medium text-black/55 tracking-wider uppercase">
+                                    <label htmlFor="auth-phone" className="block text-left text-[10px] font-medium text-black/55 tracking-wider uppercase">
                                         PHONE NUMBER (OPTIONAL)
                                     </label>
                                     <div className="relative">
@@ -154,6 +156,7 @@ export default function AuthModal() {
                                             <Phone size={16} />
                                         </span>
                                         <input
+                                            id="auth-phone"
                                             type="tel"
                                             value={phone}
                                             onChange={(e) => setPhone(e.target.value)}
@@ -166,7 +169,7 @@ export default function AuthModal() {
 
                             {/* Password Field */}
                             <div className="space-y-1">
-                                <label className="block text-left text-[10px] font-medium text-black/55 tracking-wider uppercase">
+                                <label htmlFor="auth-password" className="block text-left text-[10px] font-medium text-black/55 tracking-wider uppercase">
                                     PASSWORD
                                 </label>
                                 <div className="relative">
@@ -174,6 +177,7 @@ export default function AuthModal() {
                                         <Lock size={16} />
                                     </span>
                                     <input
+                                        id="auth-password"
                                         type="password"
                                         required
                                         minLength={isLoginTab ? 6 : 8}
