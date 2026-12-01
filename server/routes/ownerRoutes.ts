@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { createOwnerRestaurant, getOwnerBookings, getOwnerRestaurant, updateBookingStatus, updateOwnerRestaurant } from "../controllers/ownerController.js";
+import { createOwnerRestaurant, getOwnerAnalytics, getOwnerBookings, getOwnerRestaurant, updateBookingStatus, updateOwnerRestaurant } from "../controllers/ownerController.js";
 import upload from "../config/multer.js";
 import { ownerOnly, protect } from "../middlewares/auth.js";
 
@@ -13,6 +13,7 @@ ownerRouter.get("/restaurant",getOwnerRestaurant)
 ownerRouter.post("/restaurant",upload.single("image"),createOwnerRestaurant)
 ownerRouter.put("/restaurant",upload.single("image"),updateOwnerRestaurant)
 ownerRouter.get("/bookings",getOwnerBookings)
+ownerRouter.get("/analytics",getOwnerAnalytics)
 ownerRouter.put("/bookings/:id/status",updateBookingStatus)
 
 export default ownerRouter;

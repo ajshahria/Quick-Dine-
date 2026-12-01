@@ -74,3 +74,35 @@ export const updateBookingStatus = async (req: AuthRequest, res: Response): Prom
   if (!["confirmed", "cancelled", "completed"].includes(status)) throw new HttpError(400, "Invalid booking status");
   res.json(await changeBookingStatus(objectId(req.params.id), req.user!._id.toString(), status, true));
 };
+export const ANALYTICS_DAYS = 30;
+const round1 = (n: number) => Math.round(n * 10) / 10;
+export const getOwnerAnalytics = async (req: AuthRequest, res: Response): Promise<void> => {
+  const restaurant = await Restaurant.findOne({ owner:req.user!._id });
+  if (!restaurant) throw new HttpError(404, "Restaurant profile not found");
+  // Dining dates are stored as UTC midnight of the Asia/Dhaka calendar day.
+  const to = new Date(`${today()}T00:00:00.000Z`);
+  const from = new Date(to.getTime() - (ANALYTICS_DAYS - 1) * 86400000);
+  const bookings = await Booking.find({ restaurant:restaurant._id, date:{ $gte:from, $lte:to } });
+  const active = bookings.filter(b => b.status !== "cancelled");
+  const cancelled = bookings.length - active.length;
+  const daily = Array.from({ length:ANALYTICS_DAYS }, (_, i) => {
+    const date = new Date(from.getTime() + i * 86400000).toISOString().slice(0, 10);
+    const day = active.filter(b => b.date.toISOString().slice(0, 10) === date);
+    return { date, bookings:day.length, guests:day.reduce((s, b) => s + b.guests, 0) };
+  });
+  const slotCapacity = restaurant.totalSeats * ANALYTICS_DAYS;
+  const slots = restaurant.availableSlots.map(time => {
+    const inSlot = active.filter(b => b.time === time);
+    const guests = inSlot.reduce((s, b) => s + b.guests, 0);
+    return { time, bookings:inSlot.length, guests, occupancy:round1(guests / slotCapacity * 100) };
+  });
+  res.json({
+    from:from.toISOString().slice(0, 10), to:to.toISOString().slice(0, 10), days:ANALYTICS_DAYS, totalSeats:restaurant.totalSeats,
+    totals:{
+      bookings:bookings.length, guests:active.reduce((s, b) => s + b.guests, 0), cancelled,
+      confirmed:bookings.filter(b => b.status === "confirmed").length, completed:bookings.filter(b => b.status === "completed").length,
+      cancellationRate:bookings.length ? round1(cancelled / bookings.length * 100) : 0,
+    },
+    daily, slots,
+  });
+};
