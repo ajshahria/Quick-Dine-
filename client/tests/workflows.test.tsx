@@ -30,6 +30,7 @@ const server=setupServer(
   http.post("http://localhost/api/auth/logout",()=>{loggedIn=false;return new HttpResponse(null,{status:204});}),
   http.get("http://localhost/api/restaurants/test-table",()=>HttpResponse.json(restaurant)),
   http.get("http://localhost/api/restaurants",()=>HttpResponse.json([restaurant])),
+  http.get("http://localhost/api/restaurants/r1/reviews",()=>HttpResponse.json({items:[],total:0,page:1})),
 );
 beforeAll(()=>server.listen({onUnhandledRequest:"error"}));
 afterAll(()=>server.close());
@@ -272,4 +273,47 @@ it("missing confirmation parameters prevent API submission",async()=>{
 });
 it("session restoration network failure allows a subsequent login",async()=>{
   server.use(http.get("http://localhost/api/auth/me",()=>HttpResponse.error()));wrapper(<SessionPanel/>);await screen.findByText("Could not restore your session. Please sign in again.");await userEvent.click(screen.getByText("Test login"));await screen.findByText("Signed in: Account Name");
+});
+describe("reviews",()=>{
+  const review=(i:number)=>({_id:`rv${i}`,rating:i%5+1,comment:`Comment ${i}`,createdAt:"2026-10-01T00:00:00Z",user:{name:`Diner ${i}`}});
+  it("restaurant page shows real reviews, rating and loads more",async()=>{
+    const pages:string[]=[];
+    server.use(http.get("http://localhost/api/restaurants/test-table",()=>HttpResponse.json({...fullRestaurant,rating:4.3,reviewCount:6})),
+      http.get("http://localhost/api/restaurants/r1/availability",()=>HttpResponse.json([])),
+      http.get("http://localhost/api/restaurants/r1/reviews",({request})=>{const page=new URL(request.url).searchParams.get("page")!;pages.push(page);
+        return HttpResponse.json({items:page==="1"?[1,2,3,4,5].map(review):[review(6)],total:6,page:Number(page)});}));
+    wrapper(<App/>,"/restaurant/test-table");
+    await screen.findByText("Comment 1");expect(screen.getByText("4.3")).toBeInTheDocument();expect(screen.getByText("6 Reviews")).toBeInTheDocument();
+    expect(screen.getByLabelText("Rated 2 out of 5")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button",{name:"Show more reviews"}));await screen.findByText("Comment 6");
+    expect(pages).toEqual(["1","2"]);expect(screen.queryByRole("button",{name:"Show more reviews"})).toBeNull();
+  });
+  it("restaurant without reviews is marked new and review errors are shown",async()=>{
+    server.use(http.get("http://localhost/api/restaurants/r1/availability",()=>HttpResponse.json([])));
+    const v=wrapper(<App/>,"/restaurant/test-table");await screen.findByText(/No reviews yet/);expect(screen.getByText("New")).toBeInTheDocument();v.unmount();
+    server.use(http.get("http://localhost/api/restaurants/r1/reviews",()=>HttpResponse.json({message:"Reviews down"},{status:500})));
+    wrapper(<App/>,"/restaurant/test-table");await screen.findByText("Reviews down");
+  });
+  it("diner reviews a completed visit once; failures keep the form",async()=>{
+    commonPages();asRole("user");let body:unknown;let fail=true;
+    const done={...booked,_id:"b2",bookingId:"GR-DONE",date:"2026-01-01",status:"completed",reviewed:false};
+    server.use(http.get("http://localhost/api/bookings/my",()=>HttpResponse.json([done,{...booked,_id:"b3",date:"2026-01-02",status:"completed",reviewed:true}])),
+      http.post("http://localhost/api/restaurants/r1/reviews",async({request})=>{body=await request.json();
+        return fail?HttpResponse.json({message:"Review rejected"},{status:409}):HttpResponse.json({_id:"rv1"},{status:201});}));
+    wrapper(<App/>,"/dashboard");
+    expect(await screen.findByText("Reviewed")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button",{name:"Leave a review"}));
+    await userEvent.selectOptions(screen.getByLabelText("Rating"),"4");await userEvent.type(screen.getByLabelText("Comment (optional)"),"Great pasta");
+    await userEvent.click(screen.getByRole("button",{name:"Publish review"}));await screen.findByText("Review rejected");
+    expect(body).toEqual({bookingId:"b2",rating:4,comment:"Great pasta"});
+    fail=false;await userEvent.click(screen.getByRole("button",{name:"Publish review"}));
+    await waitFor(()=>expect(screen.getAllByText("Reviewed")).toHaveLength(2));
+    expect(screen.queryByRole("button",{name:"Leave a review"})).toBeNull();
+  });
+  it("review form can be cancelled without a request",async()=>{
+    commonPages();asRole("user");
+    server.use(http.get("http://localhost/api/bookings/my",()=>HttpResponse.json([{...booked,_id:"b2",date:"2026-01-01",status:"completed"}])));
+    wrapper(<App/>,"/dashboard");await userEvent.click(await screen.findByRole("button",{name:"Leave a review"}));
+    await userEvent.click(screen.getByRole("button",{name:"Cancel",exact:true}));expect(screen.getByRole("button",{name:"Leave a review"})).toBeInTheDocument();
+  });
 });

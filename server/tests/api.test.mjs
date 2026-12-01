@@ -10,6 +10,7 @@ import { User } from "../dist/models/User.js";
 import { Restaurant } from "../dist/models/Restaurant.js";
 import { Booking } from "../dist/models/Booking.js";
 import { AuthSession } from "../dist/models/AuthSession.js";
+import { Review } from "../dist/models/Review.js";
 import { bookingDate, slot, today } from "../dist/lib/validation.js";
 import { cookieOptions, secret } from "../dist/lib/session.js";
 
@@ -24,13 +25,13 @@ beforeAll(async () => {
   repl = await MongoMemoryReplSet.create({ replSet:{ count:1, storageEngine:"wiredTiger" }, binary:{ version:"7.0.14" } });
   process.env.MONGODB_URI = repl.getUri("quickdine_isolated_tests");
   await mongoose.connect(process.env.MONGODB_URI);
-  await Promise.all([User.init(), Restaurant.init(), Booking.init(), AuthSession.init()]);
+  await Promise.all([User.init(), Restaurant.init(), Booking.init(), AuthSession.init(), Review.init()]);
   hashed = await bcrypt.hash("Password123!", 10);
 });
 afterAll(async () => { await mongoose.disconnect(); if (repl) await repl.stop(); });
 beforeEach(async () => {
   // This URI is created by this process; never read a developer/production .env.
-  await Promise.all([User.deleteMany({}), Restaurant.deleteMany({}), Booking.deleteMany({}), AuthSession.deleteMany({})]);
+  await Promise.all([User.deleteMany({}), Restaurant.deleteMany({}), Booking.deleteMany({}), AuthSession.deleteMany({}), Review.deleteMany({})]);
   [diner, owner, admin] = await User.create([
     {name:"Diner",email:"diner@example.test",password:hashed,role:"user"},
     {name:"Owner",email:"owner@example.test",password:hashed,role:"owner"},
@@ -241,6 +242,48 @@ describe("owner/admin lifecycle and capacity edits", () => {
     expect(results.every(r=>[200,201,409].includes(r.status))).toBe(true);
     const current=await Restaurant.findById(restaurant._id);const bookings=await Booking.find({status:"confirmed"});
     expect(bookings.reduce((s,b)=>s+b.guests,0)).toBeLessThanOrEqual(current.totalSeats);
+  });
+});
+
+describe("reviews from completed visits", () => {
+  const path = () => `/api/restaurants/${restaurant.id}/reviews`;
+  test("only the diner's own completed booking can be reviewed, once", async () => {
+    const c=await client(diner);
+    await request(app).post(path()).send({rating:5}).expect(403); // CSRF before auth
+    const anon=await client();await anon.send("post",path(),{bookingId:new mongoose.Types.ObjectId().toString(),rating:5}).expect(401);
+    const confirmed=await existing();const cancelled=await existing({status:"cancelled"});
+    const other=await existing({user:owner._id,status:"completed"});
+    for (const b of [confirmed,cancelled,other]) await c.send("post",path(),{bookingId:b.id,rating:5}).expect(403);
+    await c.send("post",path(),{bookingId:new mongoose.Types.ObjectId().toString(),rating:5}).expect(403);
+    const done=await existing({status:"completed"});
+    for (const rating of [0,6,4.5,"5",undefined]) await c.send("post",path(),{bookingId:done.id,rating}).expect(400);
+    await c.send("post",path(),{bookingId:done.id,rating:4,comment:"x".repeat(1001)}).expect(400);
+    await c.send("post",path(),{bookingId:"bad",rating:4}).expect(400);
+    const r=await c.send("post",path(),{bookingId:done.id,rating:4,comment:"  Lovely  "}).expect(201);
+    expect(r.body).toMatchObject({rating:4,comment:"Lovely",user:{name:"Diner"}});
+    await c.send("post",path(),{bookingId:done.id,rating:5}).expect(409);
+    expect(await Review.countDocuments()).toBe(1);
+    const mine=(await c.get("/api/bookings/my").expect(200)).body;
+    expect(mine.find(b=>b._id===done.id).reviewed).toBe(true);expect(mine.find(b=>b._id===confirmed.id).reviewed).toBe(false);
+  });
+  test("restaurant rating and count come from real reviews; list is public and paginated", async () => {
+    const c=await client(diner);
+    for (const [i,rating] of [5,2,4].entries()) {
+      const b=await existing({status:"completed",time:i%2?"19:00":"18:00",date:new Date(Date.now()-(i+1)*86400000)});
+      await c.send("post",path(),{bookingId:b.id,rating}).expect(201);
+    }
+    const saved=await Restaurant.findById(restaurant._id);expect(saved.rating).toBe(3.7);expect(saved.reviewCount).toBe(3);
+    const page1=(await request(app).get(`${path()}?limit=2`).expect(200)).body;
+    expect(page1).toMatchObject({total:3,page:1});expect(page1.items).toHaveLength(2);expect(page1.items[0].user.name).toBe("Diner");
+    expect(page1.items[0].user.email).toBeUndefined();
+    expect((await request(app).get(`${path()}?limit=2&page=2`).expect(200)).body.items).toHaveLength(1);
+    for (const q of ["limit=0","limit=51","page=0","page=x"]) await request(app).get(`${path()}?${q}`).expect(400);
+    await Restaurant.updateOne({_id:restaurant._id},{status:"pending"});await request(app).get(path()).expect(404);
+  });
+  test("concurrent reviews of the same visit store exactly one", async () => {
+    const c=await client(diner);const done=await existing({status:"completed"});
+    const results=await Promise.all([1,2,3].map(()=>c.send("post",path(),{bookingId:done.id,rating:5})));
+    expect(results.filter(r=>r.status===201)).toHaveLength(1);expect(await Review.countDocuments()).toBe(1);
   });
 });
 

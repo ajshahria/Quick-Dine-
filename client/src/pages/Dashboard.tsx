@@ -9,6 +9,7 @@ import AuthModal from "../components/AuthModal.tsx";
 import { CalendarIcon, UsersIcon, ClockIcon, MapPinIcon, CalendarDaysIcon } from "lucide-react";
 import toast from "react-hot-toast";
 import api from "../lib/api.ts";
+import ReviewForm from "../components/booking/ReviewForm.tsx";
 
 export default function Dashboard() {
     const { user } = useAppContext();
@@ -18,6 +19,7 @@ export default function Dashboard() {
     const [loadingBookings, setLoadingBookings] = useState(true);
     const [cancelConfirmation, setCancelConfirmation] = useState<string | null>(null);
     const [cancelling, setCancelling] = useState(false);
+    const [reviewing, setReviewing] = useState<string | null>(null);
 
     // Fetch user bookings
     useEffect(() => {
@@ -202,6 +204,7 @@ export default function Dashboard() {
                                                           <th className="p-4">Date & Time</th>
                                                           <th className="p-4">Party</th>
                                                           <th className="p-4">Status</th>
+                                                          <th className="p-4">Review</th>
                                                       </tr>
                                                   </thead>
                                                   <tbody className="divide-y divide-outline-variant/10">
@@ -233,6 +236,24 @@ export default function Dashboard() {
                                                                   >
                                                                       {b.status}
                                                                   </span>
+                                                              </td>
+                                                              <td className="p-4">
+                                                                  {b.status !== "completed" ? null : b.reviewed ? (
+                                                                      <span className="text-xs text-black/55">Reviewed</span>
+                                                                  ) : reviewing === b._id ? (
+                                                                      <ReviewForm
+                                                                          booking={b}
+                                                                          onCancel={() => setReviewing(null)}
+                                                                          onReviewed={(id) => {
+                                                                              setBookings((prev) => prev.map((x) => (x._id === id ? { ...x, reviewed: true } : x)));
+                                                                              setReviewing(null);
+                                                                          }}
+                                                                      />
+                                                                  ) : (
+                                                                      <button onClick={() => setReviewing(b._id)} className="text-xs text-secondary hover:underline cursor-pointer">
+                                                                          Leave a review
+                                                                      </button>
+                                                                  )}
                                                               </td>
                                                           </tr>
                                                       ))}
