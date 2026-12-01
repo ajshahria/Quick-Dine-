@@ -19,6 +19,7 @@ export const createBooking = async (req: AuthRequest, res: Response): Promise<vo
     const time = slot(req.body.time, restaurant.availableSlots, date);
     const capacity = positiveInteger(restaurant.totalSeats, "Restaurant capacity");
     const existing = await Booking.find({ restaurant:restaurantId, date, time, status:"confirmed" }).session(session);
+    if (existing.some(b => b.user.toString() === req.user!._id.toString())) throw new HttpError(409, "You already have a reservation at this restaurant for this time; change or cancel it instead");
     const available = capacity - existing.reduce((sum, b) => sum + b.guests, 0);
     if (guests > available) throw new HttpError(409, `Only ${Math.max(0, available)} seats are available for this time slot`);
     const [created] = await Booking.create([{

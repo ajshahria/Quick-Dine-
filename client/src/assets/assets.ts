@@ -1,22 +1,17 @@
 import hero_bg_img from "./hero_bg_img.png";
 import default_restaurant_img from "./default_restaurant_Img.jpeg";
-import membership_section_img from "./membership_section_img.png";
 import {
     BeefIcon,
     Building2Icon,
     CroissantIcon,
     FishIcon,
-    GlobeIcon,
     LeafIcon,
-    MailIcon,
-    Share2Icon,
     UtensilsCrossedIcon,
 } from "lucide-react";
 
 export const assets = {
     hero_bg_img,
     default_restaurant_img,
-    membership_section_img,
 };
 
 export const dummyReviews = [
@@ -50,34 +45,10 @@ export const dummyReviews = [
 export const dummyRating = 4.8;
 export const dummyReviewCount = 124;
 
-export const footerSections = [
-    {
-        title: "COMPANY",
-        links: [
-            { label: "About Us", path: "#" },
-            { label: "Partner with Us", path: "#" },
-            { label: "Careers", path: "#" },
-        ],
-    },
-    {
-        title: "LEGAL",
-        links: [
-            { label: "Terms of Service", path: "#" },
-            { label: "Privacy Policy", path: "#" },
-            { label: "Cookies", path: "#" },
-        ],
-    },
-];
-
-export const socialLinks = [
-    { icon: GlobeIcon, href: "#" },
-    { icon: Share2Icon, href: "#" },
-    { icon: MailIcon, href: "#" },
-];
-
-export const bottomLinks = [
-    { label: "Terms", path: "#" },
-    { label: "Privacy", path: "#" },
+export const footerLinks = [
+    { label: "Discover", path: "/" },
+    { label: "Restaurants", path: "/search" },
+    { label: "My Bookings", path: "/dashboard" },
 ];
 
 export const cuisines = [
