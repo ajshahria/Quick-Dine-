@@ -1,6 +1,7 @@
 import { Response } from "express";
 import { AuthRequest } from "../middlewares/auth.js";
 import { Booking, BOOKING_OCCASIONS } from "../models/Booking.js";
+import { Review } from "../models/Review.js";
 import { bookingDate, contactDetails, objectId, positiveInteger, slot } from "../lib/validation.js";
 import { HttpError } from "../lib/errors.js";
 import { changeBookingStatus, lockRestaurant, transaction } from "../services/reservations.js";
@@ -30,7 +31,12 @@ export const createBooking = async (req: AuthRequest, res: Response): Promise<vo
   res.status(201).json(await booking.populate("restaurant", "name location image address"));
 };
 export const getMyBookings = async (req: AuthRequest, res: Response): Promise<void> => {
-  res.json(await Booking.find({ user:req.user!._id }).populate("restaurant", "name location image address slug").sort({ date:-1, time:-1 }));
+  const [bookings, reviewed] = await Promise.all([
+    Booking.find({ user:req.user!._id }).populate("restaurant", "name location image address slug").sort({ date:-1, time:-1 }),
+    Review.find({ user:req.user!._id }).distinct("booking"),
+  ]);
+  const reviewedIds = new Set(reviewed.map(String));
+  res.json(bookings.map(b => ({ ...b.toJSON(), reviewed:reviewedIds.has(b.id) })));
 };
 export const cancelBooking = async (req: AuthRequest, res: Response): Promise<void> => {
   const booking = await changeBookingStatus(objectId(req.params.id), req.user!._id.toString(), "cancelled");
