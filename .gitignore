@@ -9,3 +9,4 @@ audit.local.json
 .vercel/
 client/dist/
 server/dist/
+CLAUDE.md
