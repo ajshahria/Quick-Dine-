@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Search, MapPin, Calendar, Users } from "lucide-react";
+import { Search, MapPin } from "lucide-react";
 import { assets } from "../../assets/assets";
 
 export default function Hero() {
@@ -9,16 +9,12 @@ export default function Hero() {
     // Search input states
     const [searchQuery, setSearchQuery] = useState("");
     const [location, setLocation] = useState("");
-    const [date, setDate] = useState("");
-    const [guests, setGuests] = useState("2");
 
     const handleSearchSubmit = (e: React.FormEvent) => {
         e.preventDefault();
         const params = new URLSearchParams();
         if (searchQuery) params.append("search", searchQuery);
         if (location) params.append("location", location);
-        if (date) params.append("date", date);
-        if (guests) params.append("guests", guests);
 
         navigate(`/search?${params.toString()}`);
     };
@@ -67,33 +63,6 @@ export default function Hero() {
                             value={location}
                             onChange={(e) => setLocation(e.target.value)}
                         />
-                    </div>
-
-                    {/* Date */}
-                    <div className="flex-1 flex items-center border-b md:border-b-0 md:border-r border-outline-variant/30 px-4 py-3">
-                        <Calendar className="text-outline-variant mr-3 shrink-0" size={18} />
-                        <input
-                            className="w-full bg-transparent border-none focus:outline-none text-sm text-on-surface placeholder:text-black/55/70 cursor-pointer"
-                            type="date"
-                            value={date}
-                            onChange={(e) => setDate(e.target.value)}
-                        />
-                    </div>
-
-                    {/* Guests */}
-                    <div className="flex-1 flex items-center border-b md:border-b-0 md:border-r border-outline-variant/30 px-4 py-3">
-                        <Users className="text-outline-variant mr-3 shrink-0" size={18} />
-                        <select
-                            className="w-full bg-transparent border-none focus:outline-none text-sm text-on-surface cursor-pointer"
-                            value={guests}
-                            onChange={(e) => setGuests(e.target.value)}
-                        >
-                            <option value="1">1 Guest</option>
-                            <option value="2">2 Guests</option>
-                            <option value="4">4 Guests</option>
-                            <option value="6">6 Guests</option>
-                            <option value="8">8 Guests</option>
-                        </select>
                     </div>
 
                     <button

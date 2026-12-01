@@ -1,6 +1,5 @@
 import hero_bg_img from "./hero_bg_img.png";
 import default_restaurant_img from "./default_restaurant_Img.jpeg";
-import membership_section_img from "./membership_section_img.png";
 import {
     BeefIcon,
     Building2Icon,
@@ -16,7 +15,6 @@ import {
 export const assets = {
     hero_bg_img,
     default_restaurant_img,
-    membership_section_img,
 };
 
 export const dummyReviews = [

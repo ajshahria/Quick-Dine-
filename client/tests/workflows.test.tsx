@@ -147,6 +147,8 @@ function commonPages() {
 describe("complete page journeys",()=>{
   it("home loads featured dining and searches by text",async()=>{
     commonPages();wrapper(<App/>);await screen.findByText("Test Table");
+    expect(screen.queryByText(/Inner Circle|Club Membership/i)).toBeNull();
+    expect(screen.queryByRole("combobox")).toBeNull();
     await userEvent.type(screen.getByPlaceholderText("Search cuisines, restaurants..."),"Italian");
     await userEvent.type(screen.getByPlaceholderText(/Location/i),"Sylhet");
     await userEvent.click(screen.getByRole("button",{name:/Find.*Table|Search/i}));
