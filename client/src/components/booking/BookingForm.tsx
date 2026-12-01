@@ -104,14 +104,6 @@ export default function BookingForm({
                     ></textarea>
                 </div>
 
-                {/* Terms Checkbox */}
-                <div className="flex items-start gap-3 py-2">
-                    <input type="checkbox" id="newsletterOpt" className="mt-1 cursor-pointer" defaultChecked />
-                    <label htmlFor="newsletterOpt" className="text-xs text-black/55 leading-relaxed cursor-pointer select-none">
-                        Send me seasonal tasting menu invitations and private chef event notifications from QuickDine.
-                    </label>
-                </div>
-
                 {/* Confirm Action Button */}
                 <button
                     type="submit"

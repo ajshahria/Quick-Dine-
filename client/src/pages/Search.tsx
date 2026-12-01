@@ -127,6 +127,7 @@ export default function Search() {
                             <SearchIcon size={16} className="absolute left-2.5 top-2 text-black/55/70" />
                             <input
                                 type="text"
+                                aria-label="Search restaurants or cuisines"
                                 placeholder="Search cuisine or name..."
                                 value={tempSearch}
                                 onChange={(e) => setTempSearch(e.target.value)}
@@ -137,6 +138,7 @@ export default function Search() {
                             <MapPin size={16} className="absolute left-2.5 top-2 text-black/55/70" />
                             <input
                                 type="text"
+                                aria-label="Location"
                                 placeholder="Location..."
                                 value={tempLocation}
                                 onChange={(e) => setTempLocation(e.target.value)}
@@ -236,8 +238,9 @@ export default function Search() {
                         </p>
 
                         <div className="flex items-center gap-2">
-                            <span className="text-xs text-black/55 tracking-wider uppercase">SORT BY:</span>
+                            <label htmlFor="search-sort" className="text-xs text-black/55 tracking-wider uppercase">SORT BY:</label>
                             <select
+                                id="search-sort"
                                 value={sortVal}
                                 onChange={(e) => handleSortChange(e.target.value)}
                                 className="text-xs bg-transparent border border-outline-variant/30 px-3 py-1.5 focus:outline-none cursor-pointer rounded-sm"
