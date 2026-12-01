@@ -241,3 +241,28 @@ describe("owner/admin lifecycle and capacity edits", () => {
     expect(bookings.reduce((s,b)=>s+b.guests,0)).toBeLessThanOrEqual(current.totalSeats);
   });
 });
+
+describe("owner analytics", () => {
+  const day = offset => new Date(new Date(`${today()}T00:00:00Z`).getTime() + offset * 86400000);
+  test("summarises the last 30 dining days for the owner's restaurant only", async () => {
+    await existing({date:day(0),guests:2});
+    await existing({date:day(-5),time:"19:00",guests:4,status:"completed"});
+    await existing({date:day(-5),guests:3,status:"cancelled"});
+    await existing({date:day(-40),guests:6});await existing({date:day(1),guests:2});
+    const other=await Restaurant.create({...profile,slug:"other",owner:admin._id,status:"approved"});
+    await existing({restaurant:other._id,date:day(0),guests:5});
+    const r=(await (await client(owner)).get("/api/owner/analytics").expect(200)).body;
+    expect(r).toMatchObject({days:30,totalSeats:8,to:today(),from:day(-29).toISOString().slice(0,10)});
+    expect(r.totals).toEqual({bookings:3,guests:6,cancelled:1,confirmed:1,completed:1,cancellationRate:33.3});
+    expect(r.slots).toEqual([{time:"18:00",bookings:1,guests:2,occupancy:0.8},{time:"19:00",bookings:1,guests:4,occupancy:1.7}]);
+    expect(r.daily).toHaveLength(30);expect(r.daily.at(-1)).toEqual({date:today(),bookings:1,guests:2});
+    expect(r.daily.reduce((s,d)=>s+d.guests,0)).toBe(6);
+  });
+  test("empty restaurant, role and missing-profile rules", async () => {
+    const r=(await (await client(owner)).get("/api/owner/analytics").expect(200)).body;
+    expect(r.totals).toEqual({bookings:0,guests:0,cancelled:0,confirmed:0,completed:0,cancellationRate:0});
+    await (await client(diner)).get("/api/owner/analytics").expect(403);
+    await (await client(admin)).get("/api/owner/analytics").expect(404);
+    await request(app).get("/api/owner/analytics").expect(401);
+  });
+});

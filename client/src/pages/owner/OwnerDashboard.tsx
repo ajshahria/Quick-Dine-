@@ -4,12 +4,13 @@ import { useAppContext } from "../../context/AppContext.tsx";
 import Navbar from "../../components/Navbar.tsx";
 import Footer from "../../components/Footer.tsx";
 import Loader from "../../components/Loader.tsx";
-import { CalendarIcon, SettingsIcon } from "lucide-react";
+import { BarChart3Icon, CalendarIcon, SettingsIcon } from "lucide-react";
 import RestaurantWizard from "../../components/owner/RestaurantWizard.tsx";
 import PendingApproval from "../../components/owner/PendingApproval.tsx";
 import RequestRejected from "../../components/owner/RequestRejected.tsx";
 import OwnerBookings from "../../components/owner/OwnerBookings.tsx";
 import OwnerProfileDetails from "../../components/owner/OwnerProfileDetails.tsx";
+import OwnerAnalytics from "../../components/owner/OwnerAnalytics.tsx";
 
 import toast from "react-hot-toast";
 import api from "../../lib/api.ts";
@@ -19,7 +20,7 @@ export default function OwnerDashboard() {
     const [restaurant, setRestaurant] = useState<any>(null);
     const [bookings, setBookings] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);
-    const [activeTab, setActiveTab] = useState<"bookings" | "details">("bookings");
+    const [activeTab, setActiveTab] = useState<"bookings" | "insights" | "details">("bookings");
 
     const fetchOwnerData = async () => {
         try {
@@ -105,6 +106,16 @@ export default function OwnerDashboard() {
                                 </button>
 
                                 <button
+                                    onClick={() => setActiveTab("insights")}
+                                    className={`w-full flex items-center gap-3 px-4 py-3 text-xs font-medium tracking-wider uppercase text-left rounded-sm cursor-pointer transition-colors ${
+                                        activeTab === "insights" ? "bg-primary text-white" : "text-black/55 hover:bg-surface"
+                                    }`}
+                                >
+                                    <BarChart3Icon size={14} />
+                                    Insights
+                                </button>
+
+                                <button
                                     onClick={() => setActiveTab("details")}
                                     className={`w-full flex items-center gap-3 px-4 py-3 text-xs font-medium tracking-wider uppercase text-left rounded-sm cursor-pointer transition-colors ${
                                         activeTab === "details" ? "bg-primary text-white" : "text-black/55 hover:bg-surface"
@@ -122,6 +133,8 @@ export default function OwnerDashboard() {
                             {activeTab === "bookings" && (
                                 <OwnerBookings bookings={bookings} setBookings={setBookings} totalSeats={restaurant.totalSeats} />
                             )}
+
+                            {activeTab === "insights" && <OwnerAnalytics />}
 
                             {/* Tab 3: Update details & slots capacity */}
                             {activeTab === "details" && <OwnerProfileDetails restaurant={restaurant} setRestaurant={setRestaurant} />}

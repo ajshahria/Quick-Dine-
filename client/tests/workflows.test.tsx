@@ -270,3 +270,19 @@ it("missing confirmation parameters prevent API submission",async()=>{
 it("session restoration network failure allows a subsequent login",async()=>{
   server.use(http.get("http://localhost/api/auth/me",()=>HttpResponse.error()));wrapper(<SessionPanel/>);await screen.findByText("Could not restore your session. Please sign in again.");await userEvent.click(screen.getByText("Test login"));await screen.findByText("Signed in: Account Name");
 });
+describe("owner insights",()=>{
+  const analytics={from:"2026-11-02",to:"2026-12-01",days:30,totalSeats:8,totals:{bookings:3,guests:6,cancelled:1,confirmed:1,completed:1,cancellationRate:33.3},
+    daily:Array.from({length:30},(_,i)=>({date:`d${i}`,bookings:i===29?1:0,guests:i===29?2:0})),slots:[{time:"18:00",bookings:1,guests:2,occupancy:0.8},{time:"19:00",bookings:1,guests:4,occupancy:1.7}]};
+  it("owner opens insights and sees totals, daily chart and slot occupancy",async()=>{
+    commonPages();asRole("owner");server.use(http.get("http://localhost/api/owner/analytics",()=>HttpResponse.json(analytics)));
+    wrapper(<App/>,"/owner/dashboard");await userEvent.click(await screen.findByRole("button",{name:/Insights/}));
+    await screen.findByRole("heading",{name:"Insights"});
+    expect(screen.getByText("33.3%")).toBeInTheDocument();expect(screen.getByText("Completed visits").nextSibling).toHaveTextContent("1");
+    expect(screen.getByRole("img",{name:/busiest day had 2 guests/})).toBeInTheDocument();
+    const row=screen.getByRole("row",{name:/19:00/});expect(row).toHaveTextContent("1.7%");
+  });
+  it("insights errors are shown",async()=>{
+    commonPages();asRole("owner");server.use(http.get("http://localhost/api/owner/analytics",()=>HttpResponse.json({message:"Insights down"},{status:500})));
+    wrapper(<App/>,"/owner/dashboard");await userEvent.click(await screen.findByRole("button",{name:/Insights/}));await screen.findByText("Insights down");
+  });
+});
