@@ -284,3 +284,18 @@ describe("reviews from completed visits", () => {
     expect(results.filter(r=>r.status===201)).toHaveLength(1);expect(await Review.countDocuments()).toBe(1);
   });
 });
+
+describe("restaurant list pagination", () => {
+  test("opt-in pages keep filters, are stable and validated; no params keeps the array", async () => {
+    await Restaurant.create(Array.from({length:14},(_,i)=>({...profile,name:`Place ${i}`,slug:`place-${i}`,owner:owner._id,status:"approved",cuisine:i%2?"Italian":"Thai"})));
+    await Restaurant.create({...profile,name:"Hidden",slug:"hidden",owner:owner._id,status:"pending"});
+    expect(Array.isArray((await request(app).get("/api/restaurants").expect(200)).body)).toBe(true);
+    const p1=(await request(app).get("/api/restaurants?page=1").expect(200)).body;
+    expect(p1).toMatchObject({total:15,page:1});expect(p1.items).toHaveLength(12);
+    const p2=(await request(app).get("/api/restaurants?page=2").expect(200)).body;expect(p2.items).toHaveLength(3);
+    const ids=[...p1.items,...p2.items].map(r=>r._id);expect(new Set(ids).size).toBe(15);
+    const it=(await request(app).get("/api/restaurants?cuisine=Italian&limit=5&page=2").expect(200)).body;
+    expect(it.total).toBe(8);expect(it.items).toHaveLength(3);expect(it.items.every(r=>r.cuisine==="Italian")).toBe(true);
+    for (const q of ["page=0","limit=51","page=abc","limit=1.5"]) await request(app).get(`/api/restaurants?${q}`).expect(400);
+  });
+});

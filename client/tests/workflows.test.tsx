@@ -29,7 +29,7 @@ const server=setupServer(
   http.post("http://localhost/api/auth/register",()=>{loggedIn=true;return HttpResponse.json(user,{status:201});}),
   http.post("http://localhost/api/auth/logout",()=>{loggedIn=false;return new HttpResponse(null,{status:204});}),
   http.get("http://localhost/api/restaurants/test-table",()=>HttpResponse.json(restaurant)),
-  http.get("http://localhost/api/restaurants",()=>HttpResponse.json([restaurant])),
+  http.get("http://localhost/api/restaurants",()=>HttpResponse.json({items:[restaurant],total:1,page:1})),
   http.get("http://localhost/api/restaurants/r1/reviews",()=>HttpResponse.json({items:[],total:0,page:1})),
 );
 beforeAll(()=>server.listen({onUnhandledRequest:"error"}));
@@ -122,11 +122,11 @@ describe("booking contact submission",()=>{
 });
 describe("search and owner actions",()=>{
   it("sends cuisine URL filters to the API and displays results",async()=>{
-    let query="";server.use(http.get("http://localhost/api/restaurants",({request})=>{query=new URL(request.url).search;return HttpResponse.json([restaurant]);}));
+    let query="";server.use(http.get("http://localhost/api/restaurants",({request})=>{query=new URL(request.url).search;return HttpResponse.json({items:[restaurant],total:1,page:1});}));
     wrapper(<Search/>,"/search?cuisine=Italian&cuisine=Japanese");await screen.findByText("Test Table");expect(query).toContain("cuisine=Italian");expect(query).toContain("cuisine=Japanese");
   });
   it("shows empty results",async()=>{
-    server.use(http.get("http://localhost/api/restaurants",()=>HttpResponse.json([])));wrapper(<Search/>,"/search?cuisine=French");await screen.findByText(/No restaurants found/i);
+    server.use(http.get("http://localhost/api/restaurants",()=>HttpResponse.json({items:[],total:0,page:1})));wrapper(<Search/>,"/search?cuisine=French");await screen.findByText(/No restaurants found/i);
   });
   it("shows booking-specific contacts and submits owner completion",async()=>{
     const setBookings=vi.fn();server.use(http.put("http://localhost/api/owner/bookings/b1/status",()=>HttpResponse.json({status:"completed"})));
@@ -312,5 +312,26 @@ describe("reviews",()=>{
     server.use(http.get("http://localhost/api/bookings/my",()=>HttpResponse.json([{...booked,_id:"b2",date:"2026-01-01",status:"completed"}])));
     wrapper(<App/>,"/dashboard");await userEvent.click(await screen.findByRole("button",{name:"Leave a review"}));
     await userEvent.click(screen.getByRole("button",{name:"Cancel",exact:true}));expect(screen.getByRole("button",{name:"Leave a review"})).toBeInTheDocument();
+  });
+});
+describe("search pagination",()=>{
+  it("loads more results with the same filters until all are shown",async()=>{
+    const all=Array.from({length:14},(_,i)=>({...restaurant,_id:`r${i}`,slug:`t${i}`,name:`Table ${i}`}));const urls:string[]=[];
+    server.use(http.get("http://localhost/api/restaurants",({request})=>{const u=new URL(request.url);urls.push(u.search);const page=Number(u.searchParams.get("page"));const limit=Number(u.searchParams.get("limit"));
+      return HttpResponse.json({items:all.slice((page-1)*limit,page*limit),total:all.length,page});}));
+    wrapper(<Search/>,"/search?cuisine=Italian");await screen.findByText("Table 11");
+    expect(screen.queryByText("Table 12")).toBeNull();expect(screen.getByText("14 Restaurants Available")).toBeInTheDocument();expect(screen.getByText("Showing 12 of 14")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button",{name:"Load more"}));await screen.findByText("Table 13");
+    expect(screen.queryByRole("button",{name:"Load more"})).toBeNull();
+    expect(urls[1]).toContain("cuisine=Italian");expect(urls[1]).toContain("page=2");
+  });
+  it("load more failure keeps current results",async()=>{
+    let calls=0;server.use(http.get("http://localhost/api/restaurants",()=>++calls===1?HttpResponse.json({items:[restaurant],total:2,page:1}):HttpResponse.json({message:"Page failed"},{status:500})));
+    wrapper(<Search/>,"/search");await screen.findByText("Test Table");await userEvent.click(screen.getByRole("button",{name:"Load more"}));
+    await screen.findByText("Page failed");expect(screen.getByText("Test Table")).toBeInTheDocument();expect(screen.getByRole("button",{name:"Load more"})).toBeEnabled();
+  });
+  it("still works with an API that returns a plain array",async()=>{
+    server.use(http.get("http://localhost/api/restaurants",()=>HttpResponse.json([restaurant])));
+    wrapper(<Search/>,"/search");await screen.findByText("Test Table");expect(screen.getByText("1 Restaurant Available")).toBeInTheDocument();expect(screen.queryByRole("button",{name:"Load more"})).toBeNull();
   });
 });
