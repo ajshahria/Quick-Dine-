@@ -9,10 +9,15 @@ import { SlidersHorizontal, Search as SearchIcon, X, Check, MapPin, SearchXIcon 
 import api from "../lib/api.ts";
 import toast from "react-hot-toast";
 
+const PAGE_SIZE = 12;
+
 export default function Search() {
     const [searchParams, setSearchParams] = useSearchParams();
     const [restaurants, setRestaurants] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);
+    const [total, setTotal] = useState(0);
+    const [page, setPage] = useState(1);
+    const [loadingMore, setLoadingMore] = useState(false);
 
     // UI Layout states
     const [showMobileFilters, setShowMobileFilters] = useState(false);
@@ -41,8 +46,12 @@ export default function Search() {
             try {
                 setLoading(true);
 
-                const res = await api.get(`/restaurants?${searchParams.toString()}`)
-                setRestaurants(res.data)
+                const res = await api.get(`/restaurants?${searchParams.toString()}&page=1&limit=${PAGE_SIZE}`)
+                // An API deployed before paging returns a plain array.
+                const items = Array.isArray(res.data) ? res.data : res.data.items
+                setRestaurants(items)
+                setTotal(Array.isArray(res.data) ? items.length : res.data.total)
+                setPage(1)
             } catch (error:any) {
                 toast.error(error?.response?.data?.message || error?.message);
             }finally{
@@ -52,6 +61,21 @@ export default function Search() {
 
         fetchRestaurants();
     }, [searchParams]);
+
+    const loadMore = async () => {
+        if (loadingMore) return;
+        setLoadingMore(true);
+        try {
+            const res = await api.get(`/restaurants?${searchParams.toString()}&page=${page + 1}&limit=${PAGE_SIZE}`);
+            setRestaurants((prev) => [...prev, ...res.data.items]);
+            setTotal(res.data.total);
+            setPage(page + 1);
+        } catch (error: any) {
+            toast.error(error?.response?.data?.message || error?.message);
+        } finally {
+            setLoadingMore(false);
+        }
+    };
 
     const handleTextSubmit = (e: React.FormEvent) => {
         e.preventDefault();
@@ -234,7 +258,7 @@ export default function Search() {
                 <div className="flex-1 flex flex-col">
                     <div className="flex justify-between items-center mb-8 pb-4 border-b border-outline-variant/10">
                         <p className="text-sm text-black/55">
-                            {restaurants.length} {restaurants.length === 1 ? "Restaurant" : "Restaurants"} Available
+                            {total} {total === 1 ? "Restaurant" : "Restaurants"} Available
                         </p>
 
                         <div className="flex items-center gap-2">
@@ -278,6 +302,18 @@ export default function Search() {
                                     <RestaurantCard key={restaurant._id} restaurant={restaurant} />
                                 ))}
                             </div>
+                        </div>
+                    )}
+                    {!loading && restaurants.length < total && (
+                        <div className="flex flex-col items-center gap-2 mt-10">
+                            <p className="text-xs text-black/55">Showing {restaurants.length} of {total}</p>
+                            <button
+                                onClick={loadMore}
+                                disabled={loadingMore}
+                                className="border border-primary text-primary hover:bg-primary hover:text-white text-xs tracking-widest uppercase px-6 py-3 transition-colors cursor-pointer disabled:opacity-50"
+                            >
+                                {loadingMore ? "Loading…" : "Load more"}
+                            </button>
                         </div>
                     )}
                 </div>

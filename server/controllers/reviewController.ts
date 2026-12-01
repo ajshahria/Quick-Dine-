@@ -3,16 +3,9 @@ import { AuthRequest } from "../middlewares/auth.js";
 import { Booking } from "../models/Booking.js";
 import { Restaurant } from "../models/Restaurant.js";
 import { Review } from "../models/Review.js";
-import { objectId } from "../lib/validation.js";
+import { objectId, paging } from "../lib/validation.js";
 import { HttpError } from "../lib/errors.js";
 import { lockRestaurant, transaction } from "../services/reservations.js";
-
-function pageParam(value: unknown, fallback: number, max: number): number {
-  if (value === undefined) return fallback;
-  const n = Number(value);
-  if (!Number.isSafeInteger(n) || n < 1 || n > max) throw new HttpError(400, `Paging values must be integers between 1 and ${max}`);
-  return n;
-}
 
 export const createReview = async (req: AuthRequest, res: Response): Promise<void> => {
   const restaurantId = objectId(req.params.id);
@@ -36,11 +29,10 @@ export const createReview = async (req: AuthRequest, res: Response): Promise<voi
 
 export const getReviews = async (req: Request, res: Response): Promise<void> => {
   const restaurantId = objectId(req.params.id);
-  const page = pageParam(req.query.page, 1, 10000);
-  const limit = pageParam(req.query.limit, 10, 50);
+  const { page, limit, skip } = paging(req.query, 10);
   if (!(await Restaurant.exists({ _id:restaurantId, status:"approved" }))) throw new HttpError(404, "Restaurant not found");
   const [items, total] = await Promise.all([
-    Review.find({ restaurant:restaurantId }).populate("user", "name").sort({ createdAt:-1 }).skip((page - 1) * limit).limit(limit),
+    Review.find({ restaurant:restaurantId }).populate("user", "name").sort({ createdAt:-1 }).skip(skip).limit(limit),
     Review.countDocuments({ restaurant:restaurantId }),
   ]);
   res.json({ items, total, page });

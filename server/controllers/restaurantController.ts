@@ -2,7 +2,7 @@ import { Request, Response } from "express";
 import { Restaurant } from "../models/Restaurant.js";
 import { Booking } from "../models/Booking.js";
 import { sessionUser } from "../lib/session.js";
-import { bookingDate, isFutureSlot, objectId, positiveInteger, text } from "../lib/validation.js";
+import { bookingDate, isFutureSlot, objectId, paging, positiveInteger, text } from "../lib/validation.js";
 import { HttpError } from "../lib/errors.js";
 const escapeRegex = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 function values(value: unknown, label: string) {
@@ -31,7 +31,12 @@ export const getRestaurants = async (req: Request, res: Response): Promise<void>
   if (location !== undefined) query.location = { $regex:escapeRegex(text(location, "Location", 100)), $options:"i" };
   if (sort !== undefined && !["rating", "price_low", "price_high", ""].includes(sort as string)) throw new HttpError(400, "Invalid sort option");
   const sorting: Record<string, 1 | -1> = sort === "rating" ? {rating:-1} : sort === "price_low" ? {priceRange:1} : sort === "price_high" ? {priceRange:-1} : {createdAt:-1};
-  res.json(await Restaurant.find(query).sort(sorting));
+  sorting._id = -1; // stable order across pages
+  // Paging is opt-in so existing clients that expect a plain array keep working.
+  if (req.query.page === undefined && req.query.limit === undefined) { res.json(await Restaurant.find(query).sort(sorting)); return; }
+  const { page, limit, skip } = paging(req.query, 12);
+  const [items, total] = await Promise.all([Restaurant.find(query).sort(sorting).skip(skip).limit(limit), Restaurant.countDocuments(query)]);
+  res.json({ items, total, page });
 };
 export const getFeaturedRestaurants = async (_req: Request, res: Response): Promise<void> => {
   res.json(await Restaurant.find({ status:"approved", $or:[{featured:true}, {exclusive:true}] }).limit(6));

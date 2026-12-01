@@ -48,3 +48,14 @@ export function configuredSlots(value: unknown): string[] {
   if (!Array.isArray(items) || items.length < 1 || items.length > 48 || items.some(s => typeof s !== "string" || !/^([01]\d|2[0-3]):[0-5]\d$/.test(s))) throw new HttpError(400, "Provide valid HH:mm dining slots");
   return [...new Set(items as string[])];
 }
+function pageValue(value: unknown, fallback: number, max: number): number {
+  if (value === undefined) return fallback;
+  const n = Number(value);
+  if (!Number.isSafeInteger(n) || n < 1 || n > max) throw new HttpError(400, `Paging values must be integers between 1 and ${max}`);
+  return n;
+}
+export function paging(query: Record<string, unknown>, defaultLimit: number) {
+  const page = pageValue(query.page, 1, 10000);
+  const limit = pageValue(query.limit, defaultLimit, 50);
+  return { page, limit, skip:(page - 1) * limit };
+}
