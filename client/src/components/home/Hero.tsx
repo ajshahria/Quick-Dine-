@@ -46,6 +46,7 @@ export default function Hero() {
                         <Search className="text-outline-variant mr-3 shrink-0" size={18} />
                         <input
                             className="w-full bg-transparent border-none focus:outline-none text-sm text-on-surface placeholder:text-black/55/70"
+                            aria-label="Search restaurants or cuisines"
                             placeholder="Search cuisines, restaurants..."
                             type="text"
                             value={searchQuery}
@@ -58,6 +59,7 @@ export default function Hero() {
                         <MapPin className="text-outline-variant mr-3 shrink-0" size={18} />
                         <input
                             className="w-full bg-transparent border-none focus:outline-none text-sm text-on-surface placeholder:text-black/55/70"
+                            aria-label="Location"
                             placeholder="Location (e.g. Manhattan)"
                             type="text"
                             value={location}
