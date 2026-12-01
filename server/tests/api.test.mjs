@@ -177,15 +177,17 @@ describe("booking correctness and persistence", () => {
     expect(()=>slot("00:00",["00:00"],new Date(`${today()}T00:00:00Z`))).toThrow();
   });
   test("confirmed-only capacity isolated by date and slot, exact fill and overfill", async () => {
-    await existing({guests:3});await existing({guests:4,status:"cancelled"});await existing({guests:4,status:"completed"});await existing({guests:8,time:"19:00"});
+    await existing({guests:3,user:owner._id});await existing({guests:4,status:"cancelled"});await existing({guests:4,status:"completed"});await existing({guests:8,time:"19:00"});
     await existing({guests:8,date:new Date("2020-01-01")});
     const r=await request(app).get(`/api/restaurants/${restaurant.id}/availability?date=${date()}`).expect(200);
     expect(r.body).toEqual([{time:"18:00",availableSeats:5,isAvailable:true},{time:"19:00",availableSeats:0,isAvailable:false}]);
-    const c=await client(diner);await c.send("post","/api/bookings",payload({guests:5})).expect(201);await c.send("post","/api/bookings",payload({guests:1})).expect(409);
+    const c=await client(diner);await c.send("post","/api/bookings",payload({guests:5})).expect(201);
+    const full=await (await client(admin)).send("post","/api/bookings",payload({guests:1})).expect(409);expect(full.body.message).toMatch(/Only 0 seats/);
   });
   test("simultaneous reservations cannot overbook", async () => {
-    const c=await client(diner);
-    const responses=await Promise.all(Array.from({length:8},()=>c.send("post","/api/bookings",payload({guests:2}))));
+    const diners=await User.create(Array.from({length:8},(_,i)=>({name:`Diner ${i}`,email:`diner${i}@example.test`,password:hashed,role:"user"})));
+    const clients=await Promise.all(diners.map(d=>client(d)));
+    const responses=await Promise.all(clients.map(c=>c.send("post","/api/bookings",payload({guests:2}))));
     expect(responses.filter(r=>r.status===201)).toHaveLength(4);expect(responses.filter(r=>r.status===409)).toHaveLength(4);
     const persisted=await Booking.find({status:"confirmed"});expect(persisted.reduce((sum,b)=>sum+b.guests,0)).toBe(8);
   });
@@ -282,5 +284,22 @@ describe("reviews from completed visits", () => {
     const c=await client(diner);const done=await existing({status:"completed"});
     const results=await Promise.all([1,2,3].map(()=>c.send("post",path(),{bookingId:done.id,rating:5})));
     expect(results.filter(r=>r.status===201)).toHaveLength(1);expect(await Review.countDocuments()).toBe(1);
+  });
+});
+
+describe("duplicate booking guard", () => {
+  test("same diner cannot hold two confirmed bookings for one slot, sequentially or concurrently", async () => {
+    const c=await client(diner);
+    await c.send("post","/api/bookings",payload()).expect(201);
+    const dup=await c.send("post","/api/bookings",payload({guests:1})).expect(409);expect(dup.body.message).toMatch(/already have a reservation/);
+    await c.send("post","/api/bookings",payload({time:"19:00"})).expect(201);
+    const o=await client(owner);await o.send("post","/api/bookings",payload()).expect(201);
+    expect(await Booking.countDocuments({user:diner._id})).toBe(2);
+  });
+  test("a cancelled booking does not block rebooking; concurrent double-submit stores one", async () => {
+    await existing({status:"cancelled"});const c=await client(diner);
+    const results=await Promise.all([1,2,3].map(()=>c.send("post","/api/bookings",payload({guests:1}))));
+    expect(results.filter(r=>r.status===201)).toHaveLength(1);expect(results.filter(r=>r.status===409)).toHaveLength(2);
+    expect(await Booking.countDocuments({user:diner._id,status:"confirmed"})).toBe(1);
   });
 });
