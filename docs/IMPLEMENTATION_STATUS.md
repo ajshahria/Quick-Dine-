@@ -1,5 +1,31 @@
-# Implementation and evidence — updated 18 October 2026
+# Implementation and evidence — updated 1 December 2026
 
+## December 2026 update
+
+Merged into `main` through PRs #16–#21:
+
+- **Placeholder content removed.** The newsletter form, the "premium club membership" section, the pre-ticked tasting-menu checkbox, the hero date/guest fields that search ignored, and footer links to `#` are gone. The page title no longer mentions a dining club.
+- **Real reviews.** `Review` model with one review per **completed** booking, owned by the reviewing diner. `POST /api/restaurants/:id/reviews` (signed in, CSRF-protected) and public, paginated `GET /api/restaurants/:id/reviews`. The restaurant's `rating` and `reviewCount` are recalculated inside the same restaurant-locked transaction used for reservations. Hard-coded sample reviews and the fixed 4.8 rating were removed; a restaurant without reviews shows "New".
+- **Duplicate-booking guard.** Inside the booking transaction, a diner who already holds a confirmed booking for the same restaurant, date and time receives 409. Concurrent double-submits store one booking.
+- **Accessibility.** Sign-in, hero search, search, location and sort fields have programmatic labels; tests locate them by label.
+- **Owner Insights.** `GET /api/owner/analytics` summarises the last 30 Asia/Dhaka dining days: bookings, guests (cancelled excluded), completed visits, cancellation rate, guests per day and occupancy per slot (guests ÷ seats × 30 days). The owner dashboard shows tiles, a CSS bar chart and an occupancy table.
+- **Pagination.** `GET /api/restaurants` pages when `page` or `limit` is supplied (default 12, maximum 50, stable `_id` tiebreak) and otherwise still returns the plain array. Search shows the total and a "Load more" button.
+- **Usability study kit** in `docs/usability/` (protocol, consent script, SUS questionnaire, anonymous results template, `server/scripts/usability-summary.mjs`).
+
+### Local results on 1 December 2026 (main plus the footer fix)
+
+| Suite | Passed / total | Statements | Branches | Functions | Lines |
+|---|---:|---:|---:|---:|---:|
+| Jest + Supertest API | 50 / 50 | 98.10% | 94.87% | 98.30% | 98.10% |
+| Vitest + React Testing Library | 56 / 56 | 90.81% | 79.00% | 87.70% | 92.48% |
+
+106/106 tests pass (100%); frontend lint and both builds pass. New features were also exercised in a browser against the disposable demo API (`server/scripts/dev-test-server.mjs`): a review on a completed visit updated the restaurant to 4.0 from 1 review, a duplicate booking showed the 409 message, and Insights matched the API (3 bookings, 33.3% cancelled, 0.8% and 1.7% slot occupancy). "Load more" was verified by automated tests only, because the demo data has one restaurant.
+
+### Known data caveat
+
+Restaurants stored before this update keep their seed/demo `rating` and `reviewCount` (for example 4.9 from 88 reviews) although no `Review` documents back them. They are corrected when a restaurant receives its first real review, or by resetting the two fields. Until then, report those values as demo data.
+
+## Earlier record (18 October 2026)
 The backend, cookie authentication, and automated suites are implemented. The frontend and backend are deployed. Diner and owner/admin production browser checks now pass for the recorded flows. See the [18 October deployment/evaluation supplement](VERIFICATION_RESULTS_2026-10-18.md) for the latest read-only Atlas capacity comparisons, sustained hosted timings, fixture exclusions, and evidence limits. Genuine customer provenance remains unknown.
 
 ## Current main CI evidence
