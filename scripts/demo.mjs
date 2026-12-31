@@ -15,8 +15,8 @@ if (spawnSync("npm run build", options("server")).status !== 0) process.exit(1);
 
 console.log("Starting the API. The first run also downloads a temporary MongoDB, which can take a few minutes.");
 const children = [
-    spawn("node scripts/dev-test-server.mjs", { ...options("server"), env: { ...process.env, DEMO_MODE: "true" } }),
-    spawn("npm run dev -- --port 4173 --strictPort", options("client")),
+    spawn("node scripts/dev-test-server.mjs", { ...options("server"), env: { ...process.env, DEMO_MODE: "true", PORT: "4180" } }),
+    spawn("npm run dev -- --port 4173 --strictPort", { ...options("client"), env: { ...process.env, API_PORT: "4180" } }),
 ];
 let stopping = false;
 const stop = (code) => {

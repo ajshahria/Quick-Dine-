@@ -22,15 +22,16 @@ export default defineConfig({
         {
             command: "npm run build && node scripts/dev-test-server.mjs",
             cwd: "server",
-            url: "http://localhost:5000/health/ready",
+            url: "http://localhost:4180/health/ready",
             timeout: 240_000,
-            env: { DEMO_MODE: "true" },
+            env: { DEMO_MODE: "true", PORT: "4180" },
         },
         {
             command: "npm run build && npm run preview -- --port 4173 --strictPort",
             cwd: "client",
             url: "http://localhost:4173",
             timeout: 120_000,
+            env: { API_PORT: "4180" },
         },
     ],
 });

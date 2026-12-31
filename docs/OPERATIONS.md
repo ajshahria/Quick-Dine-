@@ -43,4 +43,4 @@ The indoor views of Cupstory and Madgrill are generated illustrations, not photo
 
 ## Browser tests without a download
 
-`npm run e2e` uses Playwright's Chromium. To use an installed browser instead, set `E2E_CHANNEL` to `msedge` or `chrome`. The tests need ports 4173 and 5000.
+`npm run e2e` uses Playwright's Chromium. To use an installed browser instead, set `E2E_CHANNEL` to `msedge` or `chrome`. The tests and `npm run demo` use ports 4173 and 4180.
