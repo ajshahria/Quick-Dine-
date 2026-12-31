@@ -12,10 +12,10 @@ interface AppContextType {
   isAuthModalOpen:boolean; authMode:AuthMode;
   setAuthModalOpen:(open:boolean) => void; setAuthMode:(mode:AuthMode) => void;
   openAuthModal:(mode?:AuthMode) => void;
-  login:(email:string, password:string) => Promise<boolean>;
-  register:(name:string, email:string, password:string, phone?:string, role?:"user" | "owner") => Promise<boolean>;
+  login:(email:string, password:string) => Promise<UserType | null>;
+  register:(name:string, email:string, password:string, phone?:string, role?:"user" | "owner") => Promise<UserType | null>;
   demoEnabled:boolean;
-  demoLogin:(role:Role) => Promise<boolean>;
+  demoLogin:(role:Role) => Promise<UserType | null>;
   logout:() => Promise<boolean>;
 }
 const AppContext = createContext<AppContextType | null>(null);
@@ -36,8 +36,8 @@ export const AppContextProvider = ({ children }: { children:React.ReactNode }) =
       if (data.isDemo) clearSavedList();
       setUser(data);
       toast.success(`Welcome, ${data.name}`);
-      return true;
-    } catch (error) { toast.error(message(error)); return false; }
+      return data;
+    } catch (error) { toast.error(message(error)); return null; }
     finally { setLoading(false); }
   };
   const login = (email:string, password:string) => authenticate("/auth/login", {email:email.trim().toLowerCase(), password});
