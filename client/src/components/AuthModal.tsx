@@ -1,13 +1,16 @@
 import React, { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAppContext } from "../context/AppContext.tsx";
 import { useDialog } from "../lib/useDialog.ts";
+import { pathAfterSignIn } from "../lib/dashboards.ts";
 import DemoButtons from "./DemoButtons.tsx";
 import { X, Mail, Lock, User, Phone } from "lucide-react";
 
 export default function AuthModal() {
     const { isAuthModalOpen, setAuthModalOpen, authMode, setAuthMode, login, register, demoEnabled } = useAppContext();
     const isLoginTab = authMode === "login";
+    const navigate = useNavigate();
+    const { pathname } = useLocation();
 
     // Form states
     const [name, setName] = useState("");
@@ -39,17 +42,15 @@ export default function AuthModal() {
         e.preventDefault();
         setFormLoading(true);
 
-        let success: boolean;
-
-        if (isLoginTab) {
-            success = await login(email, password);
-        } else {
-            success = await register(name, email, password, phone, isOwner ? "owner" : "user");
-        }
+        const account = isLoginTab
+            ? await login(email, password)
+            : await register(name, email, password, phone, isOwner ? "owner" : "user");
 
         setFormLoading(false);
-        if (success) {
+        if (account) {
             handleClose();
+            const path = pathAfterSignIn(account.role, pathname);
+            if (path && path !== pathname) navigate(path);
         }
     };
 
