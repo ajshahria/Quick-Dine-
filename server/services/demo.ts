@@ -62,15 +62,16 @@ async function reset(session: ClientSession) {
       const tables = seat({ ...data, totalSeats }, bookings, date, time, party);
       if (tables) bookings.push({ user, restaurant:restaurant!._id, date, time, guests:party, tables, durationMinutes:data.diningMinutes, status, contact:{ name, email:"sample@demo.invalid", phone:"01700000000" }, bookingId:`GR-${randomBytes(4).toString("hex").toUpperCase()}` });
     };
-    for (let day = -14; day <= 7; day++) {
-      const parties = [[2, "18:00"], [4, "18:30"], [2, "19:30"], [6, "20:00"], [3, "20:30"]] as const;
-      parties.forEach(([party, time], i) => {
-        if ((day + 20 + i + index) % 3 !== 0) add(guests[i % 3], people[4 + i % 3].name, day, time, party, day < 0 ? (day + 20 + i) % 7 === 0 ? "cancelled" : "completed" : "confirmed");
-      });
-    }
+    // The visitor's own bookings go first, so they always get a table.
     if (index === 0) {
       add(users.get("diner@demo.invalid")!, "Demo Diner", 2, "19:00", 2);
       add(users.get("diner@demo.invalid")!, "Demo Diner", -3, "19:00", 2, "completed");
+    }
+    for (let day = -14; day <= 7; day++) {
+      const parties = [[2, "18:00"], [4, "18:30"], [2, "19:00"], [4, "19:30"], [2, "19:30"], [6, "20:00"], [2, "20:00"], [3, "20:30"]] as const;
+      parties.forEach(([party, time], i) => {
+        if ((day + 20 + i + index) % 3 !== 0) add(guests[i % 3], people[4 + i % 3].name, day, time, party, day < 0 ? (day + 20 + i) % 7 === 0 ? "cancelled" : "completed" : "confirmed");
+      });
     }
     // Ember Room is full tomorrow at 19:00, so the waitlist can be tried at once.
     if (index === 1) [2, 2, 2, 4].forEach((party, i) => add(guests[i % 3], people[4 + i % 3].name, 1, "19:00", party));
