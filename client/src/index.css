@@ -1,4 +1,6 @@
 @import "tailwindcss";
+@import "@fontsource-variable/outfit/index.css";
+@import "@fontsource-variable/playfair-display/index.css";
 
 @theme {
   --color-surface: #f9f9f9;
@@ -20,12 +22,26 @@
   --color-on-error-container: #93000a;
 
   /* Fonts */
-  --font-display: "Playfair Display", serif;
-  --font-body: "Outfit", sans-serif;
+  --font-display: "Playfair Display Variable", "Playfair Display", serif;
+  --font-body: "Outfit Variable", "Outfit", sans-serif;
 }
 
 body {
   font-family: var(--font-body);
+}
+
+/* Inputs hide the browser outline, so everything gets one clear keyboard focus style. */
+:focus-visible {
+  outline: 2px solid var(--color-secondary) !important;
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
 
 /* Custom Design Utilities */

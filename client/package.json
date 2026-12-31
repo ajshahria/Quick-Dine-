@@ -12,6 +12,8 @@
     "test:coverage": "vitest run --coverage --reporter=default --reporter=json --outputFile=coverage/test-results.json"
   },
   "dependencies": {
+    "@fontsource-variable/outfit": "^6.0.1",
+    "@fontsource-variable/playfair-display": "^6.0.2",
     "@tailwindcss/vite": "^4.3.1",
     "axios": "^1.19.0",
     "lucide-react": "^1.21.0",
