@@ -6,6 +6,7 @@ export const BOOKING_OCCASIONS = ["Birthday", "Anniversary", "Date Night", "Busi
 export type BookingOccasion = (typeof BOOKING_OCCASIONS)[number];
  
 export interface IBooking extends Document{
+   id:string;
    user:Types.ObjectId;
    restaurant:Types.ObjectId;
    date:Date;
@@ -16,6 +17,8 @@ export interface IBooking extends Document{
     specialRequests?: string;
     status: "confirmed" | "cancelled" | "completed";
     bookingId:string;
+    tables:string[];
+    durationMinutes?:number;
     createdAt : Date;
     updatedAt : Date;
 }
@@ -33,6 +36,8 @@ const BookingSchema = new Schema<IBooking>(
         specialRequests:{type:String,trim:true,maxlength:1000},
         status:{type:String,enum:["confirmed","cancelled","completed"],default:"confirmed"},
         bookingId:{type:String,unique:true},
+        tables:[{type:String}],
+        durationMinutes:{type:Number},
     },
     {timestamps:true}
 )
@@ -46,6 +51,7 @@ BookingSchema.pre("save",function(){
 
 
 BookingSchema.index({ restaurant:1, date:1, time:1, status:1 });
+BookingSchema.index({ user:1, date:-1 });
 export const Booking  =model<IBooking>("Booking",BookingSchema)
 
 

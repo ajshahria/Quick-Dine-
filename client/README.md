@@ -1,24 +1,12 @@
-# QuickDine Frontend
+# QuickDine client
 
-Welcome to the frontend repository for **QuickDine** – a modern, premium table booking and reservation platform designed for a seamless dining experience.
+The React website for QuickDine. Start with the [project README](../README.md), then see [how the client is built](ARCHITECTURE.md).
 
-This application is built using **React 19**, **Vite**, **TypeScript**, and **Tailwind CSS v4**.
+| Command | Purpose |
+|---|---|
+| `npm run dev` | Start the development server |
+| `npm run build` | Check types and build |
+| `npm run lint` | Run ESLint |
+| `npm test` | Run component tests |
 
-## ✨ Features
-
-- **Discerning Curation**: Clean, premium, and responsive search & filter options to browse dining venues by location, cuisine, price range, and rating.
-- **Seat Availability System**: Live check of table slots and seat capacity for a chosen reservation date.
-- **Seamless Booking Flow**: Reservation request with occasion selection and special dining requests.
-- **Role-Based Portals**:
-  - **Diners**: Book tables, track active reservations, and cancel requests.
-  - **Restaurant Owners**: Register a venue, manage profile information, and confirm/cancel incoming reservations.
-  - **Administrators**: Approve new restaurant registrations and monitor system-wide metrics.
-
-## 🛠️ Tech Stack
-
-- **Framework**: React 19 (Vite)
-- **Language**: TypeScript
-- **Styling**: Tailwind CSS v4
-- **Routing**: React Router v7
-- **Icons**: Lucide React
-- **Notifications**: React Hot Toast
+`VITE_PUBLIC_API_URL` sets the API address. Use `/api` to go through the same-origin proxy.

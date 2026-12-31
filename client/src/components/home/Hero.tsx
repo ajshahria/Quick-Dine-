@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Search, MapPin } from "lucide-react";
-import { assets } from "../../assets/assets";
 
 export default function Hero() {
     const navigate = useNavigate();
@@ -23,7 +22,14 @@ export default function Hero() {
         <section className="relative min-h-screen flex items-center justify-center overflow-hidden">
             {/* Background Image */}
             <div className="absolute inset-0 z-0">
-                <img alt="Elegant Dining Room" className="w-full h-full object-cover brightness-70" src={assets.hero_bg_img} />
+                <img
+                    alt=""
+                    className="w-full h-full object-cover brightness-70"
+                    src="/img/hero-1448.webp"
+                    srcSet="/img/hero-640.webp 640w, /img/hero-1080.webp 1080w, /img/hero-1448.webp 1448w"
+                    sizes="100vw"
+                    fetchPriority="high"
+                />
                 <div className="absolute inset-0 bg-black/30"></div>
             </div>
 
@@ -45,7 +51,7 @@ export default function Hero() {
                     <div className="flex-1 flex items-center border-b md:border-b-0 md:border-r border-outline-variant/30 px-4 py-3">
                         <Search className="text-outline-variant mr-3 shrink-0" size={18} />
                         <input
-                            className="w-full bg-transparent border-none focus:outline-none text-sm text-on-surface placeholder:text-black/55/70"
+                            className="w-full bg-transparent border-none focus:outline-none text-sm text-on-surface placeholder:text-black/65"
                             aria-label="Search restaurants or cuisines"
                             placeholder="Search cuisines, restaurants..."
                             type="text"
@@ -58,9 +64,9 @@ export default function Hero() {
                     <div className="flex-1 flex items-center border-b md:border-b-0 md:border-r border-outline-variant/30 px-4 py-3">
                         <MapPin className="text-outline-variant mr-3 shrink-0" size={18} />
                         <input
-                            className="w-full bg-transparent border-none focus:outline-none text-sm text-on-surface placeholder:text-black/55/70"
+                            className="w-full bg-transparent border-none focus:outline-none text-sm text-on-surface placeholder:text-black/65"
                             aria-label="Location"
-                            placeholder="Location (e.g. Manhattan)"
+                            placeholder="Location (e.g. Sylhet)"
                             type="text"
                             value={location}
                             onChange={(e) => setLocation(e.target.value)}

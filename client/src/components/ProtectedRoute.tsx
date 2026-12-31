@@ -17,11 +17,11 @@ export default function ProtectedRoute({ children, allowedRoles }: ProtectedRout
 
     if (!isAuthenticated) {
         return (
-            <div className="min-h-screen bg-surface flex flex-col items-center justify-center p-6 text-center">
+            <main className="min-h-screen bg-surface flex flex-col items-center justify-center p-6 text-center">
                 <div className="max-w-md bg-white border border-outline-variant/20 p-10 ambient-shadow rounded-lg flex flex-col items-center">
                     <ShieldAlert size={40} className="text-secondary mb-6" />
-                    <h2 className="font-display text-2xl text-primary mb-3">Login to continue</h2>
-                    <p className="text-sm text-black/55 mb-8 leading-relaxed">
+                    <h1 className="font-display text-2xl text-primary mb-3">Login to continue</h1>
+                    <p className="text-sm text-black/65 mb-8 leading-relaxed">
                         Reservation booking and dashboard management are reserved exclusively for registered QuickDine members.
                     </p>
 
@@ -35,21 +35,21 @@ export default function ProtectedRoute({ children, allowedRoles }: ProtectedRout
                         <AuthModal />
                     </div>
                 </div>
-            </div>
+            </main>
         );
     }
 
     if (allowedRoles && user && !allowedRoles.includes(user.role)) {
         return (
-            <div className="min-h-screen bg-surface flex flex-col items-center justify-center p-6 text-center">
+            <main className="min-h-screen bg-surface flex flex-col items-center justify-center p-6 text-center">
                 <div className="max-w-md bg-white border border-outline-variant/20 p-10 ambient-shadow rounded-lg flex flex-col items-center">
                     <ShieldAlert size={40} className="text-error mb-6" />
-                    <h2 className="font-display text-2xl text-primary mb-3">Access Denied</h2>
-                    <p className="text-sm text-black/55 mb-8 leading-relaxed">
+                    <h1 className="font-display text-2xl text-primary mb-3">Access Denied</h1>
+                    <p className="text-sm text-black/65 mb-8 leading-relaxed">
                         You do not have the required permissions to access this dashboard.
                     </p>
                 </div>
-            </div>
+            </main>
         );
     }
 

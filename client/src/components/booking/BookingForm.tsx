@@ -31,15 +31,15 @@ export default function BookingForm({
 }: BookingFormProps) {
     return (
         <div className="bg-white border border-outline-variant/20 p-8 rounded-md shadow-sm text-left">
-            <h3 className="font-display text-lg font-semibold text-primary mb-6 pb-3 border-b border-outline-variant/10">Guest Details</h3>
+            <h1 className="font-display text-lg font-semibold text-primary mb-6 pb-3 border-b border-outline-variant/10">Guest Details</h1>
 
             <form onSubmit={onSubmit} className="space-y-6">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                     {/* Name */}
                     <div className="space-y-1">
-                        <label htmlFor="contact-name" className="block text-[10px] font-medium text-black/55 tracking-wider uppercase">FULL NAME</label>
+                        <label htmlFor="contact-name" className="block text-[10px] font-medium text-black/65 tracking-wider uppercase">FULL NAME</label>
                         <input
-                            id="contact-name" maxLength={100} type="text"
+                            id="contact-name" autoComplete="name" maxLength={100} type="text"
                             value={name}
                             onChange={(e) => setName(e.target.value)}
                             className="w-full pb-2 pt-1 text-sm bg-transparent border-b border-outline-variant/60 focus:border-secondary focus:outline-none transition-colors"
@@ -49,9 +49,9 @@ export default function BookingForm({
 
                     {/* Email */}
                     <div className="space-y-1">
-                        <label htmlFor="contact-email" className="block text-[10px] font-medium text-black/55 tracking-wider uppercase">EMAIL ADDRESS</label>
+                        <label htmlFor="contact-email" className="block text-[10px] font-medium text-black/65 tracking-wider uppercase">EMAIL ADDRESS</label>
                         <input
-                            id="contact-email" maxLength={254} type="email"
+                            id="contact-email" autoComplete="email" maxLength={254} type="email"
                             value={email}
                             onChange={(e) => setEmail(e.target.value)}
                             className="w-full pb-2 pt-1 text-sm bg-transparent border-b border-outline-variant/60 focus:border-secondary focus:outline-none transition-colors"
@@ -63,9 +63,9 @@ export default function BookingForm({
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                     {/* Phone */}
                     <div className="space-y-1">
-                        <label htmlFor="contact-phone" className="block text-[10px] font-medium text-black/55 tracking-wider uppercase">PHONE NUMBER</label>
+                        <label htmlFor="contact-phone" className="block text-[10px] font-medium text-black/65 tracking-wider uppercase">PHONE NUMBER</label>
                         <input
-                            id="contact-phone" maxLength={30} type="tel"
+                            id="contact-phone" autoComplete="tel" maxLength={30} type="tel"
                             value={phone}
                             onChange={(e) => setPhone(e.target.value)}
                             className="w-full pb-2 pt-1 text-sm bg-transparent border-b border-outline-variant/60 focus:border-secondary focus:outline-none transition-colors"
@@ -75,7 +75,7 @@ export default function BookingForm({
 
                     {/* Occasion */}
                     <div className="space-y-1">
-                        <label htmlFor="occasion" className="block text-[10px] font-medium text-black/55 tracking-wider uppercase">SPECIAL OCCASION</label>
+                        <label htmlFor="occasion" className="block text-[10px] font-medium text-black/65 tracking-wider uppercase">SPECIAL OCCASION</label>
                         <select id="occasion"
                             value={occasion}
                             onChange={(e) => setOccasion(e.target.value)}
@@ -92,7 +92,7 @@ export default function BookingForm({
 
                 {/* Special Requests */}
                 <div className="space-y-1">
-                    <label className="block text-[10px] font-medium text-black/55 tracking-wider uppercase">
+                    <label className="block text-[10px] font-medium text-black/65 tracking-wider uppercase">
                         SPECIAL REQUESTS (OPTIONAL)
                     </label>
                     <textarea aria-label="Special requests" maxLength={1000}

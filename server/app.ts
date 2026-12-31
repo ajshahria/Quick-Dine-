@@ -10,6 +10,9 @@ import restaurantRouter from "./routes/restaurantRoutes.js";
 import bookingRouter from "./routes/bookingRoutes.js";
 import ownerRouter from "./routes/ownerRoutes.js";
 import adminRouter from "./routes/adminRoutes.js";
+import waitlistRouter from "./routes/waitlistRoutes.js";
+import { requestLog } from "./middlewares/requestLog.js";
+import multer from "multer";
 import { allowedOrigins, csrfProtection } from "./middlewares/csrf.js";
 import { secret } from "./lib/session.js";
 import { HttpError } from "./lib/errors.js";
@@ -22,6 +25,7 @@ export function createApp() {
   const app = express();
   app.disable("x-powered-by");
   app.set("trust proxy", 1);
+  app.use(requestLog);
   app.use(helmet());
   app.use(cors({ origin:(origin, callback) => callback(null, !origin || allowedOrigins().includes(origin)), credentials:true }));
   app.use(express.json({ limit:"32kb" }));
@@ -40,10 +44,12 @@ export function createApp() {
   app.use("/api/bookings", bookingRouter);
   app.use("/api/owner", ownerRouter);
   app.use("/api/admin", adminRouter);
+  app.use("/api/waitlist", waitlistRouter);
   app.use((_req, res) => { res.status(404).json({ message:"Endpoint not found" }); });
   const errorHandler: ErrorRequestHandler = (error, _req, res, _next) => {
-    const status = error instanceof HttpError ? error.status : error.code === 11000 ? 409 : error.name === "ValidationError" || error.name === "CastError" || error.type === "entity.parse.failed" ? 400 : 500;
-    res.status(status).json({ message:status === 500 ? "Server error; please try again" : error.code === 11000 ? "A record with these details already exists" : error.message });
+    const status = error instanceof HttpError ? error.status : error instanceof multer.MulterError ? error.code === "LIMIT_FILE_SIZE" ? 413 : 400 : error.code === 11000 ? 409 : error.name === "ValidationError" || error.name === "CastError" || error.type === "entity.parse.failed" ? 400 : 500;
+    if (status === 500) console.error(JSON.stringify({ level:"error", requestId:res.locals.requestId, error:error.stack || String(error) }));
+    res.status(status).json({ message:status === 500 ? "Server error; please try again" : error.code === 11000 ? "A record with these details already exists" : status === 413 ? "Images must be 5 MB or smaller" : error.message });
   };
   app.use(errorHandler);
   return app;

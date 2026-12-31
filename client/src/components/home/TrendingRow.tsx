@@ -27,9 +27,19 @@ export default function TrendingRow({ trending, loading }: TrendingRowProps) {
                     </Link>
                 </div>
 
-                {loading ? (
-                    <div className="flex justify-center py-16">
-                        <div className="w-8 h-8 border-2 border-outline-variant/30 border-t-secondary rounded-full animate-spin"></div>
+                {loading && trending.length === 0 ? (
+                    <div aria-hidden="true" className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        {[1, 2, 3].map((n) => (
+                            <div key={n} className="bg-white border border-outline-variant/10 rounded-md overflow-hidden animate-pulse">
+                                <div className="h-60 bg-black/10" />
+                                <div className="p-5 space-y-3">
+                                    <div className="h-3 w-20 bg-black/10" />
+                                    <div className="h-5 w-40 bg-black/10" />
+                                    <div className="h-3 w-28 bg-black/10" />
+                                    <div className="h-8 w-full bg-black/5 mt-8" />
+                                </div>
+                            </div>
+                        ))}
                     </div>
                 ) : (
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">

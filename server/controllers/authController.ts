@@ -5,6 +5,7 @@ import { AuthRequest } from "../middlewares/auth.js";
 import { issueSession, revokeSession } from "../lib/session.js";
 import { text } from "../lib/validation.js";
 import { HttpError } from "../lib/errors.js";
+import { demoEnabled, demoUser } from "../services/demo.js";
 function credentials(body: Record<string, unknown>) {
   const email = text(body.email, "Email", 254).toLowerCase();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new HttpError(400, "Enter a valid email");
@@ -39,4 +40,14 @@ export const getMe = async (req: AuthRequest, res: Response): Promise<void> => {
 export const logoutUser = async (req: Request, res: Response): Promise<void> => {
   await revokeSession(req, res);
   res.status(204).end();
+};
+export const getDemo = (_req: Request, res: Response): void => { res.json({ enabled:demoEnabled() }); };
+export const startDemo = async (req: Request, res: Response): Promise<void> => {
+  if (!demoEnabled()) throw new HttpError(404, "Demo mode is not available");
+  const role = req.body?.role;
+  if (!["user", "owner", "admin"].includes(role)) throw new HttpError(400, "Choose the user, owner or admin demo");
+  const user = await demoUser(role);
+  await revokeSession(req, res);
+  await issueSession(res, user.id);
+  res.json(user);
 };

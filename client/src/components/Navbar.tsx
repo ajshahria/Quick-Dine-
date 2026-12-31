@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { useAppContext } from "../context/AppContext.tsx";
 import { Menu, X, LogOut, LayoutDashboard, ShieldCheck } from "lucide-react";
@@ -9,6 +9,7 @@ export default function Navbar() {
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
     const [dropdownOpen, setDropdownOpen] = useState(false);
 
+    const menuRef = useRef<HTMLDivElement>(null);
     const navigate = useNavigate();
     const location = useLocation();
 
@@ -28,6 +29,25 @@ export default function Navbar() {
         (() => setDropdownOpen(false))();
     }, [location]);
 
+    // The account menu closes on Escape or a click elsewhere, as people expect from a menu.
+    useEffect(() => {
+        if (!dropdownOpen && !mobileMenuOpen) return;
+        const onKeyDown = (event: KeyboardEvent) => {
+            if (event.key !== "Escape") return;
+            setDropdownOpen(false);
+            setMobileMenuOpen(false);
+        };
+        const onPointerDown = (event: PointerEvent) => {
+            if (!menuRef.current?.contains(event.target as Node)) setDropdownOpen(false);
+        };
+        document.addEventListener("keydown", onKeyDown);
+        document.addEventListener("pointerdown", onPointerDown);
+        return () => {
+            document.removeEventListener("keydown", onKeyDown);
+            document.removeEventListener("pointerdown", onPointerDown);
+        };
+    }, [dropdownOpen, mobileMenuOpen]);
+
     const handleDashboardClick = () => {
         if (!user) {
             openAuthModal("login");
@@ -38,32 +58,33 @@ export default function Navbar() {
 
     return (
         <nav
+            aria-label="Main"
             className={`fixed top-0 w-full z-40 transition-all duration-300 ${scrolled ? "bg-white/95 backdrop-blur-md h-16 shadow-sm border-b border-outline-variant/10" : "bg-transparent h-20 border-b border-transparent"}`}
         >
             <div className="max-w-7xl mx-auto flex justify-between items-center h-full px-6 md:px-10">
                 {/* Logo */}
                 <div className="flex items-center gap-12">
                     <Link to="/">
-                        <img src="/logo.svg" alt="Logo" className={`h-8.5 ${scrolled || (location.pathname === "/" && "invert")}`} />
+                        <img src="/logo.svg" alt="QuickDine home" width={152} height={34} className={`h-8.5 w-auto ${scrolled || (location.pathname === "/" && "invert")}`} />
                     </Link>
 
                     {/* Desktop Navigation Links */}
                     <div className="hidden md:flex gap-8 items-center">
                         <Link
                             to="/"
-                            className={`text-sm transition-colors pb-1 border-b-2 cursor-pointer ${location.pathname === "/" ? (scrolled ? "text-secondary border-secondary" : "text-white border-white") : "text-black/55 hover:text-primary border-transparent"}`}
+                            className={`text-sm transition-colors pb-1 border-b-2 cursor-pointer ${location.pathname === "/" ? (scrolled ? "text-secondary border-secondary" : "text-white border-white") : "text-black/65 hover:text-primary border-transparent"}`}
                         >
                             Discover
                         </Link>
                         <Link
                             to="/search"
-                            className={`text-sm transition-colors pb-1 border-b-2 border-transparent cursor-pointer ${location.pathname.startsWith("/search") ? "text-secondary border-secondary" : scrolled || location.pathname !== "/" ? "text-black/55 hover:text-primary" : "text-white/80 hover:text-white"}}`}
+                            className={`text-sm transition-colors pb-1 border-b-2 border-transparent cursor-pointer ${location.pathname.startsWith("/search") ? "text-secondary border-secondary" : scrolled || location.pathname !== "/" ? "text-black/65 hover:text-primary" : "text-white/80 hover:text-white"}`}
                         >
                             Restaurants
                         </Link>
                         <button
                             onClick={handleDashboardClick}
-                            className={`text-sm transition-colors pb-1 border-b-2 border-transparent cursor-pointer text-left ${location.pathname === "/dashboard" ? "text-secondary border-secondary" : scrolled || location.pathname !== "/" ? "text-black/55 hover:text-primary" : "text-white/80 hover:text-white"}`}
+                            className={`text-sm transition-colors pb-1 border-b-2 border-transparent cursor-pointer text-left ${location.pathname === "/dashboard" ? "text-secondary border-secondary" : scrolled || location.pathname !== "/" ? "text-black/65 hover:text-primary" : "text-white/80 hover:text-white"}`}
                         >
                             My Bookings
                         </button>
@@ -73,8 +94,9 @@ export default function Navbar() {
                 {/* Auth Actions (Desktop) */}
                 <div className="hidden md:flex items-center gap-6">
                     {user ? (
-                        <div className="relative">
+                        <div className="relative" ref={menuRef}>
                             <button
+                                aria-expanded={dropdownOpen}
                                 onClick={() => setDropdownOpen(!dropdownOpen)}
                                 className={`flex items-center gap-2 text-sm transition-colors cursor-pointer ${scrolled || location.pathname !== "/" ? "text-secondary" : "text-white"}`}
                             >
@@ -89,11 +111,11 @@ export default function Navbar() {
                                 <div className="absolute right-0 mt-2 w-56 bg-white border border-outline-variant/30 ambient-shadow rounded-lg py-2 z-50 animate-in fade-in slide-in-from-top-2 duration-200">
                                     <div className="px-4 py-2 border-b border-outline-variant/10">
                                         <p className="text-sm text-primary truncate">{user.name}</p>
-                                        <p className="text-xs text-black/55 truncate">{user.email}</p>
+                                        <p className="text-xs text-black/65 truncate">{user.email}</p>
                                     </div>
                                     <button
                                         onClick={handleDashboardClick}
-                                        className="w-full flex items-center gap-3 px-4 py-2.5 text-xs text-black/55 hover:text-primary hover:bg-surface transition-colors cursor-pointer text-left"
+                                        className="w-full flex items-center gap-3 px-4 py-2.5 text-xs text-black/65 hover:text-primary hover:bg-surface transition-colors cursor-pointer text-left"
                                     >
                                         <LayoutDashboard size={14} />
                                         My Bookings
@@ -102,7 +124,7 @@ export default function Navbar() {
                                     {user.role === "admin" && (
                                         <Link
                                             to="/admin/dashboard"
-                                            className="flex items-center gap-3 px-4 py-2.5 text-xs text-black/55 hover:text-primary hover:bg-surface transition-colors cursor-pointer"
+                                            className="flex items-center gap-3 px-4 py-2.5 text-xs text-black/65 hover:text-primary hover:bg-surface transition-colors cursor-pointer"
                                         >
                                             <ShieldCheck size={14} />
                                             Admin Panel
@@ -112,7 +134,7 @@ export default function Navbar() {
                                     {user.role === "owner" && (
                                         <Link
                                             to="/owner/dashboard"
-                                            className="flex items-center gap-3 px-4 py-2.5 text-xs text-black/55 hover:text-primary hover:bg-surface transition-colors cursor-pointer"
+                                            className="flex items-center gap-3 px-4 py-2.5 text-xs text-black/65 hover:text-primary hover:bg-surface transition-colors cursor-pointer"
                                         >
                                             <ShieldCheck size={14} />
                                             Owner Panel
@@ -132,7 +154,7 @@ export default function Navbar() {
                         <>
                             <button
                                 onClick={() => openAuthModal("login")}
-                                className={`text-sm transition-colors cursor-pointer ${scrolled || location.pathname !== "/" ? "text-black/55 hover:text-primary" : "text-white/80 hover:text-white"}`}
+                                className={`text-sm transition-colors cursor-pointer ${scrolled || location.pathname !== "/" ? "text-black/65 hover:text-primary" : "text-white/80 hover:text-white"}`}
                             >
                                 Sign In
                             </button>
@@ -151,7 +173,8 @@ export default function Navbar() {
                     <button
                         onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
                         className={`p-2 transition-colors cursor-pointer ${scrolled || location.pathname !== "/" ? "text-primary" : "text-white"}`}
-                        aria-label="Toggle Menu"
+                        aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
+                        aria-expanded={mobileMenuOpen}
                     >
                         {mobileMenuOpen ? <X size={24} /> : <Menu size={24} />}
                     </button>
@@ -184,19 +207,19 @@ export default function Navbar() {
                                 </span>
                                 <div>
                                     <p className="text-sm text-primary">{user.name}</p>
-                                    <p className="text-xs text-black/55">{user.email}</p>
+                                    <p className="text-xs text-black/65">{user.email}</p>
                                 </div>
                             </div>
-                            <Link to="/dashboard" className="text-sm font-medium text-black/55 hover:text-primary">
+                            <Link to="/dashboard" className="text-sm font-medium text-black/65 hover:text-primary">
                                 My Bookings
                             </Link>
                             {user.role === "admin" && (
-                                <Link to="/admin/dashboard" className="text-sm font-medium text-black/55 hover:text-primary">
+                                <Link to="/admin/dashboard" className="text-sm font-medium text-black/65 hover:text-primary">
                                     Admin Console
                                 </Link>
                             )}
                             {user.role === "owner" && (
-                                <Link to="/owner/dashboard" className="text-sm font-medium text-black/55 hover:text-primary">
+                                <Link to="/owner/dashboard" className="text-sm font-medium text-black/65 hover:text-primary">
                                     Owner Console
                                 </Link>
                             )}

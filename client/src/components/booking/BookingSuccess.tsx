@@ -1,5 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { Link } from "react-router-dom";
+import AddToCalendar from "./AddToCalendar.tsx";
+import { formatDiningDate } from "../../lib/diningDate.ts";
 import { Calendar, Users, Clock, MapPin, Check } from "lucide-react";
 
 interface BookingSuccessProps {
@@ -20,8 +22,8 @@ export default function BookingSuccess({ confirmedBooking, restaurant, date, slo
             </div>
 
             <div className="space-y-3">
-                <h2 className="font-display text-3xl font-medium text-primary">Reservation Confirmed</h2>
-                <p className="text-xs text-black/55 max-w-sm mx-auto leading-relaxed">
+                <h1 className="font-display text-3xl font-medium text-primary">Reservation Confirmed</h1>
+                <p className="text-xs text-black/65 max-w-sm mx-auto leading-relaxed">
                     A curated dining experience has been successfully reserved for you at{" "}
                     <span className="text-primary">{restaurant.name}</span>.
                 </p>
@@ -30,15 +32,15 @@ export default function BookingSuccess({ confirmedBooking, restaurant, date, slo
             {/* Confirmation Card Details */}
             <div className="bg-surface-container-low p-6 rounded-md space-y-4 text-left border border-outline-variant/10">
                 <div className="flex justify-between items-center pb-3 border-b border-outline-variant/10">
-                    <span className="text-[10px] font-medium text-black/55 tracking-wider uppercase">REFERENCE CODE</span>
+                    <span className="text-[10px] font-medium text-black/65 tracking-wider uppercase">REFERENCE CODE</span>
                     <span className="text-sm font-medium text-secondary">{confirmedBooking.bookingId}</span>
                 </div>
 
                 <div className="space-y-3 text-xs text-on-surface">
                     <div className="flex items-center gap-3">
-                        <Calendar size={14} className="text-black/55" />
+                        <Calendar size={14} className="text-black/65" />
                         <span>
-                            {new Date(date).toLocaleDateString("en-US", {
+                            {formatDiningDate(date, {
                                 weekday: "long",
                                 year: "numeric",
                                 month: "long",
@@ -47,21 +49,22 @@ export default function BookingSuccess({ confirmedBooking, restaurant, date, slo
                         </span>
                     </div>
                     <div className="flex items-center gap-3">
-                        <Clock size={14} className="text-black/55" />
+                        <Clock size={14} className="text-black/65" />
                         <span>{slot} (Asia/Dhaka)</span>
                     </div>
                     <div className="flex items-center gap-3">
-                        <Users size={14} className="text-black/55" />
-                        <span>{guests} Guests</span>
+                        <Users size={14} className="text-black/65" />
+                        <span>{guests} {guests === "1" ? "Guest" : "Guests"}</span>
                     </div>
                     <div className="flex items-start gap-3">
-                        <MapPin size={14} className="text-black/55 mt-0.5" />
+                        <MapPin size={14} className="text-black/65 mt-0.5" />
                         <span>{restaurant.address}</span>
                     </div>
                 </div>
             </div>
 
             {confirmedBooking.contact && <p className="text-xs">Booking contact: {confirmedBooking.contact.name} · {confirmedBooking.contact.email} · {confirmedBooking.contact.phone}</p>}
+            <AddToCalendar booking={{ bookingId: confirmedBooking.bookingId, date, time: slot, guests: Number(guests) }} restaurant={restaurant} />
             {/* Action buttons */}
             <div className="flex flex-col sm:flex-row gap-4 pt-4">
                 <Link

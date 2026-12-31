@@ -37,13 +37,13 @@ export default function ReviewForm({ booking, onReviewed, onCancel }: ReviewForm
 
     return (
         <form onSubmit={submit} aria-label={`Review ${booking.restaurant?.name || "visit"}`} className="space-y-2 min-w-56">
-            <label htmlFor={ratingId} className="block text-xs text-black/55">Rating</label>
+            <label htmlFor={ratingId} className="block text-xs text-black/65">Rating</label>
             <select id={ratingId} value={rating} onChange={(e) => setRating(e.target.value)} className="border px-2 py-1 text-sm w-full">
                 {[5, 4, 3, 2, 1].map((n) => (
                     <option key={n} value={n}>{n} / 5</option>
                 ))}
             </select>
-            <label htmlFor={commentId} className="block text-xs text-black/55">Comment (optional)</label>
+            <label htmlFor={commentId} className="block text-xs text-black/65">Comment (optional)</label>
             <textarea id={commentId} value={comment} maxLength={1000} onChange={(e) => setComment(e.target.value)} className="border px-2 py-1 text-sm w-full" rows={3} />
             <div className="flex gap-2">
                 <button type="submit" disabled={saving} className="border px-3 py-1 text-xs rounded-sm bg-primary text-on-primary disabled:opacity-50">

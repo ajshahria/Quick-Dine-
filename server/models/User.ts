@@ -2,11 +2,13 @@
 import { Document, model, Schema } from "mongoose"; 
  
 export interface IUser extends Document{
+    id: string;
     name: string;
     email: string;
     password?: string;
     phone?: string;
     role: "user" | "admin" | "owner";
+    isDemo?: boolean;
     createdAt : Date;
     updatedAt : Date;
 }
@@ -17,6 +19,7 @@ const UserSchema = new Schema<IUser>(
         password: {type:String,required:true,minlength:6},
         phone: {type:String,trim:true,minlength:11},
         role: {type:String,enum:[ "user" , "admin" , "owner"],default:"user"},
+        isDemo: {type:Boolean},
     },
     {timestamps:true}
 )

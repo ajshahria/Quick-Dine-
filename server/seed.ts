@@ -4,6 +4,10 @@ import { User } from "./models/User.js";
 import { Restaurant } from "./models/Restaurant.js";
 import { Booking } from "./models/Booking.js";
 import bcrypt from "bcrypt";
+import { randomBytes } from "node:crypto";
+import { AuthSession } from "./models/AuthSession.js";
+import { Review } from "./models/Review.js";
+import { WaitlistEntry } from "./models/WaitlistEntry.js";
 
 const MONGODB_URI = process.env.MONGODB_URI;
 
@@ -11,6 +15,11 @@ const seedData = async ()=>{
     try {
         if (!MONGODB_URI) {
             throw new Error("MONGODB_URI is not defined in the .env file");
+        }
+
+        // This script deletes everything, so a hosted database needs an explicit opt-in.
+        if (!/^mongodb:\/\/([^@/]*@)?(localhost|127\.0\.0\.1|\[::1\]|mongo)(:|\/)/.test(MONGODB_URI) && process.env.SEED_ALLOW_REMOTE !== "true") {
+            throw new Error("Refusing to erase a database that is not local. Set SEED_ALLOW_REMOTE=true only if you really mean it.");
         }
 
         console.log("Connecting to database for seeding...");
@@ -21,13 +30,19 @@ const seedData = async ()=>{
         await User.deleteMany({})
         await Restaurant.deleteMany({})
         await Booking.deleteMany({})
+        await Review.deleteMany({})
+        await WaitlistEntry.deleteMany({})
+        await AuthSession.deleteMany({})
         
         console.log("Creating default users...");
 
         const salt = await bcrypt.genSalt(10);
-        const adminPassword= await bcrypt.hash("admin123",salt)
-        const userPassword= await bcrypt.hash("user123",salt)
-        const ownerPassword= await bcrypt.hash("owner123",salt)
+        // Passwords come from the environment or are random, so none is ever published in the repository.
+        const password = (name: string) => process.env[name] || randomBytes(12).toString("base64url");
+        const passwords = { admin:password("SEED_ADMIN_PASSWORD"), user:password("SEED_USER_PASSWORD"), owner:password("SEED_OWNER_PASSWORD") };
+        const adminPassword= await bcrypt.hash(passwords.admin,salt)
+        const userPassword= await bcrypt.hash(passwords.user,salt)
+        const ownerPassword= await bcrypt.hash(passwords.owner,salt)
 
         const adminUser = await User.create({
             name:"Saima Suchi",
@@ -41,7 +56,7 @@ const seedData = async ()=>{
             name:"Suheli Suchi",
             email:"user@example.com",
             password:userPassword,
-            phone:"017155454111",
+            phone:"01715545411",
             role:"user",
 
         })
@@ -49,7 +64,7 @@ const seedData = async ()=>{
             name:"Suheli",
             email:"owner@example.com",
             password:ownerPassword,
-            phone:"017155454111",
+            phone:"01715545411",
             role:"owner",
 
         })
@@ -65,8 +80,6 @@ const seedData = async ()=>{
             "An intimate, Parisian-inspired fine dining chamber wrapped in dark velvet and soft golden candle glow. L'Essence specializes in meticulous plating of haute gastronomy, creating a rich sensory dialogue between modern culinary innovation and classic romance.",
         cuisine: "French",
         priceRange: "$$$$",
-        rating: 4.9,
-        reviewCount: 88,
         location: "Noyasarak, SYL",
         address: "115 Greenwich St, Noyasarak, SYL 10006",
         image: "/restaurant_5.png",
@@ -85,8 +98,6 @@ const seedData = async ()=>{
             "A sun-drenched rooftop oasis celebrating Italian and Mediterranean lifestyles. Featuring floor-to-ceiling foliage, white marble bistro tables, and panoramic skyline views, Terraza Cielo serves hand-crafted pastas and coastal seafood paired with bright botanical cocktails.",
         cuisine: "Italian",
         priceRange: "$$$",
-        rating: 4.7,
-        reviewCount: 205,
         location: "Noyasarak, SYL",
         address: "244 Fifth Ave Rooftop, SYL 10001",
         image: "/restaurant_3.jpg",
@@ -105,8 +116,6 @@ const seedData = async ()=>{
             "An atmospheric, moody sanctuary of premium Japanese gastronomy. Seated at a dark, polished basalt-stone counter, guests experience a deeply focused sushi omakase. Chef Kenji Sato translates the freshest seasonal ingredients directly from Tokyo's fish markets into elegant, edible poetry.",
         cuisine: "Japanese",
         priceRange: "$$$$",
-        rating: 4.8,
-        reviewCount: 92,
         location: "Noyasarak, SYL",
         address: "18 Orchard St, Noyasarak, SYL 10002",
         image: "/restaurant_2.jpg",
@@ -125,8 +134,6 @@ const seedData = async ()=>{
             "A bright, airy conservatory celebrating organic, plant-forward gastronomy. Nestled under glass ceilings with floor-to-ceiling botanicals, Flora Garden transforms fresh seasonal crops into delicate, high-end editorial culinary works of art.",
         cuisine: "Vegetarian",
         priceRange: "$$$",
-        rating: 4.8,
-        reviewCount: 110,
         location: "Noyasarak, SYL",
         address: "90 Grand St, Noyasarak, SYL 10013",
         image: "/restaurant_6.png",
@@ -145,8 +152,6 @@ const seedData = async ()=>{
             "An upscale modern steakhouse with exposed brick walls, leather booths, and warm, industrial-chic pendant lighting. Offering Prime dry-aged cuts grilled over live hickory and cherrywood embers. Gourmet dining elevated into a sophisticated nocturnal experience.",
         cuisine: "Steakhouse",
         priceRange: "$$$$",
-        rating: 4.6,
-        reviewCount: 142,
         location: "Nayasarak, SYL",
         address: "320 Bowery, SYL 10012",
         image: "/restaurant_1.png",
@@ -164,8 +169,6 @@ const seedData = async ()=>{
             "An avant-garde journey through modern French gastronomy. L'Artiste blends classic French culinary foundations with contemporary visual artistry, resulting in a sensory dining experience that is both theatrical and deeply satisfying. Set in a gorgeous high-ceilinged room with minimal charcoal and gold design language.",
         cuisine: "French",
         priceRange: "$$$$",
-        rating: 4.9,
-        reviewCount: 124,
         location: "MirBoxtula, SYL",
         address: "420 Mercer St, SYL 10003",
         image: "/restaurant_4.png",
@@ -177,25 +180,6 @@ const seedData = async ()=>{
        
     },
    
-    {
-        name: "Quin Fine Dinnig",
-        slug: "terraza-cielo",
-        description:
-            "A sun-drenched rooftop oasis celebrating Italian and Mediterranean lifestyles. Featuring floor-to-ceiling foliage, white marble bistro tables, and panoramic skyline views, Terraza Cielo serves hand-crafted pastas and coastal seafood paired with bright botanical cocktails.",
-        cuisine: "Italian",
-        priceRange: "$$$",
-        rating: 4.7,
-        reviewCount: 205,
-        location: "Nayasarak, SYL",
-        address: "244 Fifth Ave Rooftop, SYL 10001",
-        image: "/restaurant_3.jpg",
-        chef: "Tabassum",
-        tags: ["Rooftop", "Skyline Views", "Handmade Pasta", "Craft Cocktails"],
-        availableSlots: ["12:00", "13:00", "17:00", "18:00", "19:00", "20:00", "21:00"],
-        featured: true,
-        exclusive: false,
-      
-    },
 ];
 
     console.log("Inserting restaurants...");
@@ -209,7 +193,8 @@ const seedData = async ()=>{
         }
     })
     await Restaurant.insertMany(updatedRestaurantData)
-    console.log("Sending complete! Disconnect");
+    console.log("Seeding complete. Sign in with:");
+    console.log(`  admin@example.com / ${passwords.admin}\n  owner@example.com / ${passwords.owner}\n  user@example.com / ${passwords.user}`);
 
     await mongoose.disconnect();
     console.log("Disconnected from database.");

@@ -30,7 +30,7 @@ export default function CuisineBrowse() {
                             onClick={() => handleCuisineClick(c.name)}
                             className="group cursor-pointer text-center py-8 bg-white border border-outline-variant/20 hover:border-secondary transition-soft flex flex-col items-center justify-center"
                         >
-                            <Icon size={32} strokeWidth={1.1} className="text-black/55 group-hover:text-secondary mb-4 transition-colors" />
+                            <Icon aria-hidden="true" size={32} strokeWidth={1.1} className="text-black/65 group-hover:text-secondary mb-4 transition-colors" />
                             <span className="text-[10px] tracking-widest text-primary">{c.label}</span>
                         </button>
                     );

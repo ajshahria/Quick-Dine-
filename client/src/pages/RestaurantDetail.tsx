@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { useState, useEffect } from "react";
-import { useParams, useNavigate } from "react-router-dom";
+import { useParams, useNavigate, useSearchParams } from "react-router-dom";
 import { useAppContext } from "../context/AppContext.tsx";
 import Navbar from "../components/Navbar.tsx";
 import Footer from "../components/Footer.tsx";
@@ -13,20 +13,23 @@ import RestaurantReviews from "../components/restaurant/RestaurantReviews.tsx";
 import BookingWidget from "../components/restaurant/BookingWidget.tsx";
 import api from "../lib/api.ts";
 import { diningToday } from "../lib/diningDate.ts";
+import { errorMessage, type Slot } from "../lib/types.ts";
 
 export default function RestaurantDetail() {
     const { slug } = useParams<{ slug: string }>();
     const { isAuthenticated, openAuthModal } = useAppContext();
     const navigate = useNavigate();
+    const [searchParams] = useSearchParams();
+    const wanted = { date:searchParams.get("date") || "", slot:searchParams.get("slot") || "", guests:searchParams.get("guests") || "" };
 
     const [restaurant, setRestaurant] = useState<any>(null);
     const [loading, setLoading] = useState(true);
 
     // Booking Widget states
     const [selectedDate, setSelectedDate] = useState("");
-    const [selectedGuests, setSelectedGuests] = useState("2");
+    const [selectedGuests, setSelectedGuests] = useState(/^[1-9]\d*$/.test(wanted.guests) ? wanted.guests : "2");
     const [selectedSlot, setSelectedSlot] = useState("");
-    const [slotsAvailability, setSlotsAvailability] = useState<any[]>([]);
+    const [slotsAvailability, setSlotsAvailability] = useState<Slot[]>([]);
     const [loadingSlots, setLoadingSlots] = useState(false);
     const [availabilityError, setAvailabilityError] = useState("");
 
@@ -38,7 +41,7 @@ export default function RestaurantDetail() {
             setRestaurant(res.data)
 
             const today = diningToday();
-            setSelectedDate(today);
+            setSelectedDate(/^\d{4}-\d{2}-\d{2}$/.test(wanted.date) && wanted.date >= today ? wanted.date : today);
 
 
            } catch (error:any) {
@@ -53,7 +56,7 @@ export default function RestaurantDetail() {
         if (slug) {
             fetchRestaurant();
         }
-    }, [slug, navigate]);
+    }, [slug, navigate, wanted.date]);
 
     useEffect(() => {
         let active = true;
@@ -65,14 +68,17 @@ export default function RestaurantDetail() {
             setSlotsAvailability([]);
             try {
                 const res = await api.get(`/restaurants/${restaurant._id}/availability?date=${selectedDate}`);
-                if (active) setSlotsAvailability(res.data);
+                if (!active) return;
+                setSlotsAvailability(res.data);
+                // A link from a restaurant card names a time. Select it only if it is really free.
+                if (selectedDate === wanted.date && (res.data as Slot[]).some((s) => s.time === wanted.slot && s.isAvailable && s.availableSeats >= Number(wanted.guests || 2))) setSelectedSlot(wanted.slot);
             } catch {
                 if (active) setAvailabilityError("Availability could not be loaded. Choose the date again to retry.");
             } finally { if (active) setLoadingSlots(false); }
         };
         void fetchAvailability();
         return () => { active = false; };
-    }, [restaurant?._id, selectedDate]);
+    }, [restaurant?._id, selectedDate, wanted.date, wanted.slot, wanted.guests]);
 
     if (loading) {
         return <Loader text="Loading Restaurant Details..." />;
@@ -93,6 +99,16 @@ export default function RestaurantDetail() {
 
         // Redirect to confirmation page with query params
         navigate(`/booking/${restaurant.slug}?slot=${selectedSlot}&date=${selectedDate}&guests=${selectedGuests}`);
+    };
+
+    const joinWaitlist = async (time: string) => {
+        if (!isAuthenticated) { openAuthModal("login"); return; }
+        try {
+            await api.post("/waitlist", { restaurantId:restaurant._id, date:selectedDate, time, guests:Number(selectedGuests) });
+            toast.success("You are on the waitlist. Check My Bookings for an open table.");
+        } catch (error) {
+            toast.error(errorMessage(error, "Could not join the waitlist."));
+        }
     };
 
     return (
@@ -127,6 +143,7 @@ export default function RestaurantDetail() {
                             availabilityError={availabilityError}
                             isAuthenticated={isAuthenticated}
                             handleReserveClick={handleReserveClick}
+                            onJoinWaitlist={joinWaitlist}
                         />
                     </div>
                 </div>

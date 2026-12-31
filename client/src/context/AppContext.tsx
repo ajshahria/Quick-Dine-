@@ -2,8 +2,10 @@
 import React, { createContext, useContext, useState, useEffect, useRef } from "react";
 import axios from "axios";
 import api from "../lib/api.js";
+import { clearSavedList } from "../lib/savedList.ts";
 import toast from "react-hot-toast";
-interface UserType { _id:string; name:string; email:string; phone?:string; role:"user" | "admin" | "owner" }
+export type Role = "user" | "admin" | "owner";
+interface UserType { _id:string; name:string; email:string; phone?:string; role:Role; isDemo?:boolean }
 type AuthMode = "login" | "register";
 interface AppContextType {
   user:UserType | null; loading:boolean; isAuthenticated:boolean;
@@ -12,7 +14,9 @@ interface AppContextType {
   openAuthModal:(mode?:AuthMode) => void;
   login:(email:string, password:string) => Promise<boolean>;
   register:(name:string, email:string, password:string, phone?:string, role?:"user" | "owner") => Promise<boolean>;
-  logout:() => Promise<void>;
+  demoEnabled:boolean;
+  demoLogin:(role:Role) => Promise<boolean>;
+  logout:() => Promise<boolean>;
 }
 const AppContext = createContext<AppContextType | null>(null);
 const message = (error: unknown) => axios.isAxiosError(error) ? error.response?.data?.message || error.message : "Unable to complete request";
@@ -21,6 +25,7 @@ export const AppContextProvider = ({ children }: { children:React.ReactNode }) =
   const [loading, setLoading] = useState(true);
   const [isAuthModalOpen, setAuthModalOpen] = useState(false);
   const [authMode, setAuthMode] = useState<AuthMode>("login");
+  const [demoEnabled, setDemoEnabled] = useState(false);
   const sessionRevision = useRef(0);
   const openAuthModal = (mode:AuthMode = "login") => { setAuthMode(mode); setAuthModalOpen(true); };
   const authenticate = async (path:string, body:Record<string, unknown>) => {
@@ -28,6 +33,7 @@ export const AppContextProvider = ({ children }: { children:React.ReactNode }) =
     setLoading(true);
     try {
       const { data } = await api.post<UserType>(path, body);
+      if (data.isDemo) clearSavedList();
       setUser(data);
       toast.success(`Welcome, ${data.name}`);
       return true;
@@ -36,10 +42,11 @@ export const AppContextProvider = ({ children }: { children:React.ReactNode }) =
   };
   const login = (email:string, password:string) => authenticate("/auth/login", {email:email.trim().toLowerCase(), password});
   const register = (name:string, email:string, password:string, phone?:string, role?:"user" | "owner") => authenticate("/auth/register", {name:name.trim(), email:email.trim().toLowerCase(), password, phone:phone?.trim() || undefined, role});
+  const demoLogin = (role:Role) => authenticate("/auth/demo", {role});
   const logout = async () => {
     sessionRevision.current += 1;
-    try { await api.post("/auth/logout"); setUser(null); toast.success("Signed out"); }
-    catch (error) { toast.error(message(error)); }
+    try { await api.post("/auth/logout"); setUser(null); toast.success("Signed out"); return true; }
+    catch (error) { toast.error(message(error)); return false; }
   };
   useEffect(() => {
     let active = true;
@@ -51,9 +58,11 @@ export const AppContextProvider = ({ children }: { children:React.ReactNode }) =
     }).catch(error => {
       if (active && revision === sessionRevision.current && (!axios.isAxiosError(error) || error.response?.status !== 401)) toast.error("Could not restore your session. Please sign in again.");
     }).finally(() => { if (active && revision === sessionRevision.current) setLoading(false); });
+    // An API without demo mode answers 404, which leaves the buttons hidden.
+    api.get<{enabled:boolean}>("/auth/demo").then(({data}) => { if (active) setDemoEnabled(data.enabled === true); }).catch(() => {});
     return () => { active = false; };
   }, []);
-  return <AppContext.Provider value={{user, loading, isAuthenticated:!!user, isAuthModalOpen, authMode, setAuthModalOpen, setAuthMode, openAuthModal, login, register, logout}}>{children}</AppContext.Provider>;
+  return <AppContext.Provider value={{user, loading, isAuthenticated:!!user, isAuthModalOpen, authMode, setAuthModalOpen, setAuthMode, openAuthModal, login, register, demoEnabled, demoLogin, logout}}>{children}</AppContext.Provider>;
 };
 export const useAppContext = () => {
   const context = useContext(AppContext);
