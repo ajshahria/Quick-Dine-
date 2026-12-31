@@ -38,7 +38,7 @@ export default function AdminStats({ stats }: AdminStatsProps) {
                 {stats.latestBookings?.length === 0 ? (
                     <p className="text-xs text-black/65 italic">No bookings recorded on the platform.</p>
                 ) : (
-                    <div className="bg-white border border-outline-variant/20 rounded-md overflow-x-auto shadow-sm">
+                    <div tabIndex={0} role="region" aria-label="Recent bookings" className="bg-white border border-outline-variant/20 rounded-md overflow-x-auto shadow-sm">
                         <table className="w-full text-left text-xs border-collapse">
                             <thead>
                                 <tr className="bg-surface-container-low border-b border-outline-variant/10 text-[10px] tracking-wider text-black/65 uppercase">
