@@ -48,3 +48,12 @@ for (const [label, path] of [["diner", "/dashboard"], ["owner", "/owner/dashboar
         await expectAccessible(page);
     });
 }
+
+test("the admin statistics table can be scrolled with a keyboard on a phone", async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto("/");
+    await page.getByRole("button", { name: /Try as admin/i }).click();
+    await page.getByRole("button", { name: /Analytics & Stats/i }).click();
+    await expect(page.getByRole("region", { name: "Recent bookings" })).toBeVisible();
+    await expectAccessible(page);
+});

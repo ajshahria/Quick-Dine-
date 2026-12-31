@@ -102,7 +102,7 @@ To use your own database, or to deploy, see [running and deploying](docs/OPERATI
 |---|---|---:|
 | API | Real HTTP requests against a temporary MongoDB, including competing bookings | 76 |
 | Client | Screens and forms with a mocked API | 104 |
-| Browser | Complete journeys in all three roles, the last-table race, phone width and accessibility | 17 |
+| Browser | Complete journeys in all three roles, the last-table race, phone width and accessibility | 18 |
 
 ```bash
 npm ci
