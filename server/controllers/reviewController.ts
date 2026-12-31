@@ -5,7 +5,8 @@ import { Restaurant } from "../models/Restaurant.js";
 import { Review } from "../models/Review.js";
 import { objectId, paging } from "../lib/validation.js";
 import { HttpError } from "../lib/errors.js";
-import { lockRestaurant, transaction } from "../services/reservations.js";
+import { sessionUser } from "../lib/session.js";
+import { lockRestaurant, sameWorld, transaction } from "../services/reservations.js";
 
 export const createReview = async (req: AuthRequest, res: Response): Promise<void> => {
   const restaurantId = objectId(req.params.id);
@@ -30,7 +31,7 @@ export const createReview = async (req: AuthRequest, res: Response): Promise<voi
 export const getReviews = async (req: Request, res: Response): Promise<void> => {
   const restaurantId = objectId(req.params.id);
   const { page, limit, skip } = paging(req.query, 10);
-  if (!(await Restaurant.exists({ _id:restaurantId, status:"approved" }))) throw new HttpError(404, "Restaurant not found");
+  if (!(await Restaurant.exists({ _id:restaurantId, status:"approved", ...sameWorld(await sessionUser(req)) }))) throw new HttpError(404, "Restaurant not found");
   const [items, total] = await Promise.all([
     Review.find({ restaurant:restaurantId }).populate("user", "name").sort({ createdAt:-1 }).skip(skip).limit(limit),
     Review.countDocuments({ restaurant:restaurantId }),
