@@ -77,7 +77,7 @@ export default function AdminDashboard() {
                         <h1 className="font-display text-2xl md:text-3xl font-medium text-primary flex items-center gap-2">
                             <ShieldCheckIcon size={28} className="text-secondary" /> Admin Console
                         </h1>
-                        <p className="text-xs text-black/55 mt-1.5">
+                        <p className="text-xs text-black/65 mt-1.5">
                             Approve new restaurant partners, audit active slots listings, and review platform booking metrics.
                         </p>
                     </div>
@@ -96,7 +96,7 @@ export default function AdminDashboard() {
                             <button
                                 onClick={() => setActiveTab("approvals")}
                                 className={`w-full flex items-center gap-3 px-4 py-3 text-xs font-medium tracking-wider uppercase text-left rounded-sm cursor-pointer transition-colors ${
-                                    activeTab === "approvals" ? "bg-primary text-white" : "text-black/55 hover:bg-surface"
+                                    activeTab === "approvals" ? "bg-primary text-white" : "text-black/65 hover:bg-surface"
                                 }`}
                             >
                                 <CheckCircleIcon size={14} />
@@ -105,7 +105,7 @@ export default function AdminDashboard() {
                             <button
                                 onClick={() => setActiveTab("stats")}
                                 className={`w-full flex items-center gap-3 px-4 py-3 text-xs font-medium tracking-wider uppercase text-left rounded-sm cursor-pointer transition-colors ${
-                                    activeTab === "stats" ? "bg-primary text-white" : "text-black/55 hover:bg-surface"
+                                    activeTab === "stats" ? "bg-primary text-white" : "text-black/65 hover:bg-surface"
                                 }`}
                             >
                                 <BarChart3Icon size={14} />

@@ -1,4 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { formatDiningDate } from "../../lib/diningDate.ts";
 import { Users, ShieldCheck, Utensils, Calendar } from "lucide-react";
 
 interface AdminStatsProps {
@@ -21,26 +22,26 @@ export default function AdminStats({ stats }: AdminStatsProps) {
             <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
                 {kpiCards.map(({ title, value, icon: Icon }) => (
                     <div key={title} className="bg-white border border-outline-variant/20 p-5 rounded-md shadow-sm space-y-2">
-                        <span className="text-[10px] font-medium tracking-wider text-black/55 uppercase flex items-center gap-1.5">
+                        <span className="text-[10px] font-medium tracking-wider text-black/65 uppercase flex items-center gap-1.5">
                             <Icon size={12} className="text-secondary" />
                             {title}
                         </span>
-                        <h4 className="font-display text-2xl font-medium text-primary">{value}</h4>
+                        <p className="font-display text-2xl font-medium text-primary">{value}</p>
                     </div>
                 ))}
             </div>
 
             {/* Recent Bookings */}
             <div className="space-y-4">
-                <h3 className="font-display text-lg font-medium text-primary">Recent Bookings Activity</h3>
+                <h2 className="font-display text-lg font-medium text-primary">Recent Bookings Activity</h2>
 
                 {stats.latestBookings?.length === 0 ? (
-                    <p className="text-xs text-black/40 italic">No bookings recorded on the platform.</p>
+                    <p className="text-xs text-black/65 italic">No bookings recorded on the platform.</p>
                 ) : (
-                    <div className="bg-white border border-outline-variant/20 rounded-md overflow-hidden shadow-sm">
+                    <div className="bg-white border border-outline-variant/20 rounded-md overflow-x-auto shadow-sm">
                         <table className="w-full text-left text-xs border-collapse">
                             <thead>
-                                <tr className="bg-surface-container-low border-b border-outline-variant/10 text-[10px] tracking-wider text-black/55 uppercase">
+                                <tr className="bg-surface-container-low border-b border-outline-variant/10 text-[10px] tracking-wider text-black/65 uppercase">
                                     {["Ref Code", "Diner", "Restaurant", "Details", "Status"].map((header) => (
                                         <th key={header} className={`p-4 ${header === "Status" ? "text-right" : ""}`}>
                                             {header}
@@ -56,13 +57,13 @@ export default function AdminStats({ stats }: AdminStatsProps) {
 
                                         <td className="p-4">
                                             <div className="text-primary">{b.user?.name}</div>
-                                            <div className="text-[10px] text-black/50">{b.user?.email}</div>
+                                            <div className="text-[10px] text-black/65">{b.user?.email}</div>
                                         </td>
 
                                         <td className="p-4 text-primary">{b.restaurant?.name || "Deleted Restaurant"}</td>
 
-                                        <td className="p-4 text-black/55">
-                                            {new Date(b.date).toLocaleDateString()} at {b.time} PM • {b.guests} Guests
+                                        <td className="p-4 text-black/65">
+                                            {formatDiningDate(b.date)} at {b.time} • {b.guests} {b.guests === 1 ? "Guest" : "Guests"}
                                         </td>
 
                                         <td className="p-4 text-right">

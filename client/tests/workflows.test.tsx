@@ -20,6 +20,7 @@ const user={_id:"u1",name:"Account Name",email:"account@example.test",phone:"017
 const restaurant={_id:"r1",slug:"test-table",name:"Test Table",cuisine:"Italian",location:"Sylhet",address:"Test address",availableSlots:["18:00"],totalSeats:8,rating:5,reviewCount:0,priceRange:"$$",tags:[]};
 let loggedIn=false;
 const server=setupServer(
+  http.get("http://localhost/api/auth/demo",()=>HttpResponse.json({enabled:false})),
   http.get("http://localhost/api/auth/csrf",()=>HttpResponse.json({csrfToken:"test-csrf"})),
   http.get("http://localhost/api/auth/me",()=>loggedIn?HttpResponse.json(user):HttpResponse.json({message:"Sign in"},{status:401})),
   http.post("http://localhost/api/auth/login",({request})=>{

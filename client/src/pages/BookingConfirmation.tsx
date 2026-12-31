@@ -112,7 +112,7 @@ export default function BookingConfirmation() {
             {/* Main Booking Content */}
             <main className="grow max-w-7xl w-full mx-auto px-6 md:px-10 py-12">
                 {/* Progress bar header */}
-                <div className="flex items-center gap-2 mb-10 pb-4 border-b border-outline-variant/10 text-xs text-black/55">
+                <div className="flex items-center gap-2 mb-10 pb-4 border-b border-outline-variant/10 text-xs text-black/65">
                     <Link to={`/restaurant/${restaurant.slug}`} className="hover:text-primary transition-colors">
                         {restaurant.name}
                     </Link>

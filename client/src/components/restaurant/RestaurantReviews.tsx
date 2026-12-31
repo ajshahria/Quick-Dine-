@@ -29,22 +29,22 @@ export default function RestaurantReviews({ restaurantId }: { restaurantId?: str
 
     return (
         <section className="space-y-8 pt-6 border-t border-outline-variant/10 text-left">
-            <h3 className="font-display text-xl font-semibold text-primary">Guest Experiences</h3>
+            <h2 className="font-display text-xl font-semibold text-primary">Guest Experiences</h2>
 
             <div className="space-y-6">
                 {error ? (
                     <p role="alert" className="text-xs text-error">{error}</p>
                 ) : !loading && reviews.length === 0 ? (
-                    <p className="text-xs text-black/55/80 italic">No reviews yet. Diners can review a visit after it is completed.</p>
+                    <p className="text-xs text-black/65 italic">No reviews yet. Diners can review a visit after it is completed.</p>
                 ) : (
                     reviews.map((r) => (
                         <div key={r._id} className="pb-6 border-b border-outline-variant/10 last:border-b-0 space-y-2">
                             <div className="flex items-center justify-between">
                                 <div>
-                                    <h4 className="text-sm font-medium text-primary">{r.user?.name || "Former diner"}</h4>
-                                    <span className="text-xs text-black/55">Reviewed {new Date(r.createdAt).toLocaleDateString()}</span>
+                                    <h3 className="text-sm font-medium text-primary">{r.user?.name || "Former diner"}</h3>
+                                    <span className="text-xs text-black/65">Reviewed {new Date(r.createdAt).toLocaleDateString()}</span>
                                 </div>
-                                <div className="flex items-center gap-0.5 text-secondary" aria-label={`Rated ${r.rating} out of 5`}>
+                                <div className="flex items-center gap-0.5 text-secondary" role="img" aria-label={`Rated ${r.rating} out of 5`}>
                                     {[...Array(5)].map((_, i) => (
                                         <Star
                                             key={i}
@@ -55,11 +55,11 @@ export default function RestaurantReviews({ restaurantId }: { restaurantId?: str
                                     ))}
                                 </div>
                             </div>
-                            {r.comment && <p className="text-xs text-black/55 max-w-lg leading-relaxed">{r.comment}</p>}
+                            {r.comment && <p className="text-xs text-black/65 max-w-lg leading-relaxed">{r.comment}</p>}
                         </div>
                     ))
                 )}
-                {loading && <p className="text-xs text-black/55">Loading reviews…</p>}
+                {loading && <p className="text-xs text-black/65">Loading reviews…</p>}
                 {!loading && !error && reviews.length < total && (
                     <button onClick={() => { setLoading(true); setPage((p) => p + 1); }} className="text-xs tracking-widest uppercase text-secondary hover:underline cursor-pointer">
                         Show more reviews
