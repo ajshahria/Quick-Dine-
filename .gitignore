@@ -9,3 +9,5 @@ audit.local.json
 .vercel/
 client/dist/
 server/dist/
+test-results/
+playwright-report/

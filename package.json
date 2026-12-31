@@ -1,0 +1,19 @@
+{
+  "name": "quickdine",
+  "private": true,
+  "type": "module",
+  "description": "Development commands for the QuickDine client, API and browser tests",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "demo": "node scripts/demo.mjs",
+    "test": "npm --prefix server test && npm --prefix client test",
+    "e2e": "playwright test"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.66.1"
+  }
+}
