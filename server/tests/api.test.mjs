@@ -130,6 +130,7 @@ describe("cuisine filtering and restaurant visibility", () => {
     await Restaurant.create({...profile,name:"Japanese",slug:"japanese",cuisine:"Japanese",owner:owner._id,status:"approved",priceRange:"$$$"});
     await Restaurant.create({...profile,slug:"pending",owner:owner._id,status:"pending"});
     const r=await request(app).get("/api/restaurants?cuisine=italian&cuisine=Japanese").expect(200);expect(r.body).toHaveLength(2);
+    await Review.create({restaurant:restaurant._id,user:diner._id,booking:new mongoose.Types.ObjectId(),rating:5});
     const filtered=await request(app).get("/api/restaurants?cuisine=ITALIAN&location=Sylhet&search=Test&priceRange=%24%24&rating=4&sort=rating").expect(200);expect(filtered.body).toHaveLength(1);
     for(const sort of ["price_low","price_high"]) await request(app).get(`/api/restaurants?sort=${sort}`).expect(200);
     expect((await request(app).get("/api/restaurants?cuisine=French")).body).toEqual([]);
