@@ -100,7 +100,7 @@ export default function RestaurantWizard({ setRestaurant }: RestaurantWizardProp
             <div className="text-center space-y-2 pb-6 border-b border-outline-variant/10">
                 <Utensils size={36} className="mx-auto text-secondary" />
                 <h2 className="font-display text-xl font-medium text-primary">Setup Restaurant Profile</h2>
-                <p className="text-xs text-black/55">
+                <p className="text-xs text-black/65">
                     Please create your restaurant details. Once submitted, it will be pending approval from the Admin.
                 </p>
             </div>
@@ -108,7 +108,7 @@ export default function RestaurantWizard({ setRestaurant }: RestaurantWizardProp
             <form onSubmit={handleCreateRestaurant} className="space-y-5 text-left">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="space-y-1">
-                        <label className="block text-[10px] font-medium text-black/55 tracking-wider uppercase">Restaurant Name</label>
+                        <label className="block text-[10px] font-medium text-black/65 tracking-wider uppercase">Restaurant Name</label>
                         <input
                             type="text"
                             required
@@ -119,7 +119,7 @@ export default function RestaurantWizard({ setRestaurant }: RestaurantWizardProp
                         />
                     </div>
                     <div className="space-y-1">
-                        <label className="block text-[10px] font-medium text-black/55 tracking-wider uppercase">Cuisine Type</label>
+                        <label className="block text-[10px] font-medium text-black/65 tracking-wider uppercase">Cuisine Type</label>
                         <input
                             type="text"
                             required
@@ -132,7 +132,7 @@ export default function RestaurantWizard({ setRestaurant }: RestaurantWizardProp
                 </div>
 
                 <div className="space-y-1">
-                    <label className="block text-[10px] font-medium text-black/55 tracking-wider uppercase">Description</label>
+                    <label className="block text-[10px] font-medium text-black/65 tracking-wider uppercase">Description</label>
                     <textarea
                         required
                         rows={4}
@@ -145,7 +145,7 @@ export default function RestaurantWizard({ setRestaurant }: RestaurantWizardProp
 
                 {/* Cover Image Upload */}
                 <div className="space-y-1">
-                    <label className="block text-[10px] font-medium text-black/55 tracking-wider uppercase">Restaurant Cover Image</label>
+                    <label className="block text-[10px] font-medium text-black/65 tracking-wider uppercase">Restaurant Cover Image</label>
                     <div className="flex flex-col md:flex-row gap-4 items-center bg-surface-container-low/30 border border-outline-variant/40 p-4 rounded-sm">
                         <div className="relative w-32 h-24 bg-surface border border-outline-variant/30 rounded-sm overflow-hidden shrink-0 flex items-center justify-center">
                             {imagePreview ? (
@@ -155,7 +155,7 @@ export default function RestaurantWizard({ setRestaurant }: RestaurantWizardProp
                             )}
                         </div>
                         <div className="grow space-y-2 text-center md:text-left w-full">
-                            <p className="text-[11px] text-black/55 leading-relaxed">
+                            <p className="text-[11px] text-black/65 leading-relaxed">
                                 Upload a high-resolution banner photo for your restaurant page. Supports JPG, PNG.
                             </p>
                             <label className="inline-flex items-center gap-1.5 px-4 py-2 border border-outline-variant/40 hover:border-primary hover:text-primary transition-colors text-[10px] font-medium tracking-wider uppercase rounded-sm cursor-pointer bg-white">
@@ -170,7 +170,7 @@ export default function RestaurantWizard({ setRestaurant }: RestaurantWizardProp
 
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                     <div className="space-y-1">
-                        <label className="block text-[10px] font-medium text-black/55 tracking-wider uppercase">Price Range</label>
+                        <label className="block text-[10px] font-medium text-black/65 tracking-wider uppercase">Price Range</label>
                         <select
                             aria-label="Price range" value={priceRange}
                             onChange={(e) => setPriceRange(e.target.value)}
@@ -183,7 +183,7 @@ export default function RestaurantWizard({ setRestaurant }: RestaurantWizardProp
                         </select>
                     </div>
                     <div className="space-y-1">
-                        <label className="block text-[10px] font-medium text-black/55 tracking-wider uppercase">Location (City)</label>
+                        <label className="block text-[10px] font-medium text-black/65 tracking-wider uppercase">Location (City)</label>
                         <input
                             type="text"
                             required
@@ -194,7 +194,7 @@ export default function RestaurantWizard({ setRestaurant }: RestaurantWizardProp
                         />
                     </div>
                     <div className="space-y-1">
-                        <label className="block text-[10px] font-medium text-black/55 tracking-wider uppercase">
+                        <label className="block text-[10px] font-medium text-black/65 tracking-wider uppercase">
                             Total Capacity (Seats)
                         </label>
                         <input
@@ -210,7 +210,7 @@ export default function RestaurantWizard({ setRestaurant }: RestaurantWizardProp
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="space-y-1">
-                        <label className="block text-[10px] font-medium text-black/55 tracking-wider uppercase">Address</label>
+                        <label className="block text-[10px] font-medium text-black/65 tracking-wider uppercase">Address</label>
                         <input
                             type="text"
                             required
@@ -221,7 +221,7 @@ export default function RestaurantWizard({ setRestaurant }: RestaurantWizardProp
                         />
                     </div>
                     <div className="space-y-1">
-                        <label className="block text-[10px] font-medium text-black/55 tracking-wider uppercase">Executive Chef</label>
+                        <label className="block text-[10px] font-medium text-black/65 tracking-wider uppercase">Executive Chef</label>
                         <input
                             type="text"
                             required
@@ -234,7 +234,7 @@ export default function RestaurantWizard({ setRestaurant }: RestaurantWizardProp
                 </div>
 
                 <div className="space-y-1">
-                    <label className="block text-[10px] font-medium text-black/55 tracking-wider uppercase">Tags (comma separated)</label>
+                    <label className="block text-[10px] font-medium text-black/65 tracking-wider uppercase">Tags (comma separated)</label>
                     <input
                         type="text"
                         aria-label="Tags" value={tags}
@@ -245,7 +245,7 @@ export default function RestaurantWizard({ setRestaurant }: RestaurantWizardProp
                 </div>
 
                 <div className="space-y-2">
-                    <span className="block text-[10px] font-medium text-black/55 tracking-wider uppercase">Available Slots</span>
+                    <span className="block text-[10px] font-medium text-black/65 tracking-wider uppercase">Available Slots</span>
                     <div className="flex flex-wrap gap-2">
                         {defaultSlots.map((slot) => {
                             const isSelected = availableSlots.includes(slot);
@@ -257,7 +257,7 @@ export default function RestaurantWizard({ setRestaurant }: RestaurantWizardProp
                                     className={`py-1.5 px-3 text-[10px] border transition-colors cursor-pointer rounded-sm ${
                                         isSelected
                                             ? "bg-primary border-primary text-white"
-                                            : "border-outline-variant/40 text-black/55 hover:border-primary"
+                                            : "border-outline-variant/40 text-black/65 hover:border-primary"
                                     }`}
                                 >
                                     {slot}

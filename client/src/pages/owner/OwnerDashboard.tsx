@@ -1,16 +1,17 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useAppContext } from "../../context/AppContext.tsx";
 import Navbar from "../../components/Navbar.tsx";
 import Footer from "../../components/Footer.tsx";
 import Loader from "../../components/Loader.tsx";
-import { BarChart3Icon, CalendarIcon, SettingsIcon } from "lucide-react";
+import { ArmchairIcon, BarChart3Icon, CalendarIcon, SettingsIcon } from "lucide-react";
 import RestaurantWizard from "../../components/owner/RestaurantWizard.tsx";
 import PendingApproval from "../../components/owner/PendingApproval.tsx";
 import RequestRejected from "../../components/owner/RequestRejected.tsx";
 import OwnerBookings from "../../components/owner/OwnerBookings.tsx";
 import OwnerProfileDetails from "../../components/owner/OwnerProfileDetails.tsx";
 import OwnerAnalytics from "../../components/owner/OwnerAnalytics.tsx";
+import FloorPlan from "../../components/owner/FloorPlan.tsx";
 
 import toast from "react-hot-toast";
 import api from "../../lib/api.ts";
@@ -20,7 +21,8 @@ export default function OwnerDashboard() {
     const [restaurant, setRestaurant] = useState<any>(null);
     const [bookings, setBookings] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);
-    const [activeTab, setActiveTab] = useState<"bookings" | "insights" | "details">("bookings");
+    const [revision, setRevision] = useState(0);
+    const [activeTab, setActiveTab] = useState<"bookings" | "floor" | "insights" | "details">("bookings");
 
     const fetchOwnerData = async () => {
         try {
@@ -45,6 +47,24 @@ export default function OwnerDashboard() {
         (async () => await fetchOwnerData())();
     }, []);
 
+    const refreshBookings = useCallback(async () => {
+        try {
+            setBookings((await api.get("/owner/bookings")).data);
+            setRevision((n) => n + 1);
+        } catch { /* The list on screen stays; the next change or reconnect tries again. */ }
+    }, []);
+
+    const live = restaurant?.status === "approved";
+    useEffect(() => {
+        if (!live || typeof EventSource === "undefined") return;
+        const events = new EventSource(`${api.defaults.baseURL}/owner/events`, { withCredentials: true });
+        let opened = false;
+        // After a reconnect, reload once in case a change was missed in between.
+        events.onopen = () => { if (opened) void refreshBookings(); opened = true; };
+        events.addEventListener("bookings", refreshBookings);
+        return () => events.close();
+    }, [live, refreshBookings]);
+
     if (loading) {
         return <Loader text="Loading Owner Dashboard..." />;
     }
@@ -58,7 +78,7 @@ export default function OwnerDashboard() {
                 <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 border-b border-outline-variant/10 pb-8 mb-8">
                     <div>
                         <h1 className="font-display text-2xl md:text-3xl text-primary">Restaurant Portal</h1>
-                        <p className="text-xs text-black/55 mt-1.5">Review capacity limits and process live reservations.</p>
+                        <p className="text-xs text-black/65 mt-1.5">Review capacity limits and process live reservations.</p>
                     </div>
                     <button
                         onClick={logout}
@@ -87,7 +107,7 @@ export default function OwnerDashboard() {
                                     {restaurant.name.charAt(0)}
                                 </span>
                                 <div>
-                                    <h4 className="font-display font-medium text-primary text-base line-clamp-1">{restaurant.name}</h4>
+                                    <p className="font-display font-medium text-primary text-base line-clamp-1">{restaurant.name}</p>
                                     <span className="text-[9px] text-secondary tracking-widest uppercase bg-secondary-container/20 px-2 py-0.5 rounded-sm inline-block mt-0.5">
                                         APPROVED
                                     </span>
@@ -98,7 +118,7 @@ export default function OwnerDashboard() {
                                 <button
                                     onClick={() => setActiveTab("bookings")}
                                     className={`w-full flex items-center gap-3 px-4 py-3 text-xs font-medium tracking-wider uppercase text-left rounded-sm cursor-pointer transition-colors ${
-                                        activeTab === "bookings" ? "bg-primary text-white" : "text-black/55 hover:bg-surface"
+                                        activeTab === "bookings" ? "bg-primary text-white" : "text-black/65 hover:bg-surface"
                                     }`}
                                 >
                                     <CalendarIcon size={14} />
@@ -106,9 +126,19 @@ export default function OwnerDashboard() {
                                 </button>
 
                                 <button
+                                    onClick={() => setActiveTab("floor")}
+                                    className={`w-full flex items-center gap-3 px-4 py-3 text-xs font-medium tracking-wider uppercase text-left rounded-sm cursor-pointer transition-colors ${
+                                        activeTab === "floor" ? "bg-primary text-white" : "text-black/65 hover:bg-surface"
+                                    }`}
+                                >
+                                    <ArmchairIcon size={14} />
+                                    Floor Plan
+                                </button>
+
+                                <button
                                     onClick={() => setActiveTab("insights")}
                                     className={`w-full flex items-center gap-3 px-4 py-3 text-xs font-medium tracking-wider uppercase text-left rounded-sm cursor-pointer transition-colors ${
-                                        activeTab === "insights" ? "bg-primary text-white" : "text-black/55 hover:bg-surface"
+                                        activeTab === "insights" ? "bg-primary text-white" : "text-black/65 hover:bg-surface"
                                     }`}
                                 >
                                     <BarChart3Icon size={14} />
@@ -118,7 +148,7 @@ export default function OwnerDashboard() {
                                 <button
                                     onClick={() => setActiveTab("details")}
                                     className={`w-full flex items-center gap-3 px-4 py-3 text-xs font-medium tracking-wider uppercase text-left rounded-sm cursor-pointer transition-colors ${
-                                        activeTab === "details" ? "bg-primary text-white" : "text-black/55 hover:bg-surface"
+                                        activeTab === "details" ? "bg-primary text-white" : "text-black/65 hover:bg-surface"
                                     }`}
                                 >
                                     <SettingsIcon size={14} />
@@ -133,6 +163,8 @@ export default function OwnerDashboard() {
                             {activeTab === "bookings" && (
                                 <OwnerBookings bookings={bookings} setBookings={setBookings} totalSeats={restaurant.totalSeats} />
                             )}
+
+                            {activeTab === "floor" && <FloorPlan restaurant={restaurant} setRestaurant={setRestaurant} revision={revision} />}
 
                             {activeTab === "insights" && <OwnerAnalytics />}
 
