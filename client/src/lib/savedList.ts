@@ -13,3 +13,7 @@ export function saveList<T>(items: T[], now = Date.now()) {
     try { localStorage.setItem(KEY, JSON.stringify({ savedAt: now, items })); }
     catch { /* Storage can be full or blocked; the list still loads from the API. */ }
 }
+
+export function clearSavedList() {
+    try { localStorage.removeItem(KEY); } catch { /* Nothing was saved if storage is blocked. */ }
+}

@@ -42,7 +42,7 @@ test("the sign-in dialog and booking form are accessible", async ({ page }) => {
 for (const [label, path] of [["diner", "/dashboard"], ["owner", "/owner/dashboard"], ["admin", "/admin/dashboard"]]) {
     test(`the ${label} dashboard has no serious accessibility problems`, async ({ page }) => {
         await page.goto("/");
-        await page.getByRole("button", { name: `Try as ${label}` }).click();
+        await page.getByRole("button", { name: new RegExp(`Try as ${label}`, "i") }).click();
         await expect(page).toHaveURL(new RegExp(`${path}$`));
         await expect(page.getByRole("status").filter({ hasText: /loading/i })).toHaveCount(0);
         await expectAccessible(page);

@@ -107,10 +107,9 @@ export default function RestaurantCard({ restaurant, date, guests = "2" }: Resta
                         ))}
                         <Link
                             to={`/restaurant/${restaurant.slug}`}
-                            aria-label={`All times at ${restaurant.name}`}
                             className="text-[10px] font-medium border border-outline-variant/20 px-3 py-1.5 transition-colors text-secondary hover:bg-secondary hover:text-white"
                         >
-                            ALL SLOTS
+                            ALL SLOTS <span className="sr-only">at {restaurant.name}</span>
                         </Link>
                     </div>
                 </div>

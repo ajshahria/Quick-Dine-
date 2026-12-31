@@ -134,6 +134,21 @@ describe("saved restaurant list", () => {
         openApp();
         expect(screen.getByRole("heading", { name: "Saved Table" })).toBeInTheDocument();
     });
+    it("never saves demo restaurants, and drops the saved list when a demo starts", async () => {
+        saveList([restaurant]);
+        server.use(
+            http.get(`${API}/restaurants/featured`, () => HttpResponse.json([{ ...restaurant, name: "Demo Only", isDemo: true }])),
+            http.post(`${API}/auth/demo`, () => HttpResponse.json({ _id: "d1", name: "Demo", email: "d@example.test", role: "user", isDemo: true })),
+            http.get(`${API}/bookings/my`, () => HttpResponse.json([])),
+            http.get(`${API}/waitlist/my`, () => HttpResponse.json([])),
+        );
+        openApp();
+        await screen.findByRole("heading", { name: "Demo Only" });
+        expect(readSavedList()).toEqual([restaurant]);
+        await userEvent.click(await screen.findByRole("button", { name: /Try as diner/i }));
+        await screen.findByRole("complementary", { name: "Demo mode" });
+        expect(readSavedList()).toBeNull();
+    });
     it("keeps working when storage is blocked", () => {
         vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => { throw new Error("blocked"); });
         expect(() => saveList([restaurant])).not.toThrow();
@@ -264,7 +279,7 @@ describe("demo mode", () => {
             http.get(`${API}/admin/stats`, () => HttpResponse.json({ latestBookings: [] })),
         );
         openApp();
-        await userEvent.click(await screen.findByRole("button", { name: `Try as ${label}` }));
+        await userEvent.click(await screen.findByRole("button", { name: new RegExp(`Try as ${label}`, "i") }));
         expect(await screen.findByText(heading, {}, { timeout: 5000 })).toBeInTheDocument();
         expect(body).toEqual({ role });
         expect(screen.getByRole("complementary", { name: "Demo mode" })).toHaveTextContent(`You're trying the ${label} demo`);
@@ -276,15 +291,15 @@ describe("demo mode", () => {
         );
         openApp("/about");
         await userEvent.click(await screen.findByRole("button", { name: "Leave or switch role" }));
-        expect(await screen.findByRole("button", { name: "Try as diner" })).toBeInTheDocument();
+        expect(await screen.findByRole("button", { name: /Try as diner/i })).toBeInTheDocument();
         expect(screen.queryByRole("complementary", { name: "Demo mode" })).toBeNull();
     });
     it("stays on the page with a message when the demo cannot start", async () => {
         server.use(http.post(`${API}/auth/demo`, () => HttpResponse.json({ message: "Demo is busy" }, { status: 503 })));
         openApp();
-        await userEvent.click(await screen.findByRole("button", { name: "Try as owner" }));
+        await userEvent.click(await screen.findByRole("button", { name: /Try as owner/i }));
         expect(await screen.findByText("Demo is busy")).toBeInTheDocument();
-        expect(screen.getByRole("button", { name: "Try as owner" })).toBeEnabled();
+        expect(screen.getByRole("button", { name: /Try as owner/i })).toBeEnabled();
     });
     it("is hidden when the API has no demo mode", async () => {
         server.use(http.get(`${API}/auth/demo`, () => HttpResponse.json({ message: "Endpoint not found" }, { status: 404 })));

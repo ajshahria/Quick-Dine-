@@ -2,6 +2,7 @@
 import React, { createContext, useContext, useState, useEffect, useRef } from "react";
 import axios from "axios";
 import api from "../lib/api.js";
+import { clearSavedList } from "../lib/savedList.ts";
 import toast from "react-hot-toast";
 export type Role = "user" | "admin" | "owner";
 interface UserType { _id:string; name:string; email:string; phone?:string; role:Role; isDemo?:boolean }
@@ -32,6 +33,7 @@ export const AppContextProvider = ({ children }: { children:React.ReactNode }) =
     setLoading(true);
     try {
       const { data } = await api.post<UserType>(path, body);
+      if (data.isDemo) clearSavedList();
       setUser(data);
       toast.success(`Welcome, ${data.name}`);
       return true;
