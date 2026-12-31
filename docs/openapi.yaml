@@ -1,0 +1,660 @@
+openapi: 3.0.3
+info:
+  title: QuickDine API
+  version: 1.0.0
+  license: { name: MIT, url: https://github.com/ajshahria/Quick-Dine-/blob/main/LICENSE }
+  description: |
+    Restaurant search, table reservations, waitlist, owner tools and administration.
+
+    **Sessions.** Signing in sets an HttpOnly `qd_session` cookie that lasts one hour. No token is ever returned to JavaScript.
+
+    **Changes need a CSRF token.** Call `GET /auth/csrf`, keep the cookie it sets, and send the returned value in the `X-CSRF-Token` header on every `POST`, `PUT` and `DELETE`. A missing or wrong token, or an unknown `Origin`, gives 403.
+
+    **Dates** are Asia/Dhaka calendar days (`YYYY-MM-DD`), from today to 90 days ahead. **Times** are `HH:mm`.
+
+    **Errors** are always `{ "message": "..." }`. Every response carries an `X-Request-Id` that matches the server log.
+servers:
+  - { url: http://localhost:5000/api, description: Local copy }
+  - { url: https://quick-dine-jade.vercel.app/api, description: Live site }
+tags:
+  - { name: Session }
+  - { name: Restaurants }
+  - { name: Bookings }
+  - { name: Waitlist }
+  - { name: Owner, description: Needs an owner or admin account. }
+  - { name: Admin, description: Needs an admin account. }
+paths:
+  /auth/csrf:
+    get:
+      tags: [Session]
+      summary: Get a CSRF token
+      responses:
+        "200":
+          description: The token, plus the matching cookie
+          content: { application/json: { schema: { type: object, properties: { csrfToken: { type: string } } } } }
+  /auth/register:
+    post:
+      tags: [Session]
+      summary: Create a diner or owner account and sign in
+      parameters: [{ $ref: "#/components/parameters/Csrf" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, email, password]
+              properties:
+                name: { type: string, maxLength: 100 }
+                email: { type: string, format: email, maxLength: 254 }
+                password: { type: string, minLength: 8, description: At most 72 bytes }
+                phone: { type: string, description: 11 to 15 digits }
+                role: { type: string, enum: [user, owner], default: user }
+      responses:
+        "201": { $ref: "#/components/responses/User" }
+        "400": { $ref: "#/components/responses/Invalid" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "429": { $ref: "#/components/responses/TooMany" }
+  /auth/login:
+    post:
+      tags: [Session]
+      summary: Sign in
+      parameters: [{ $ref: "#/components/parameters/Csrf" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties: { email: { type: string, format: email }, password: { type: string } }
+      responses:
+        "200": { $ref: "#/components/responses/User" }
+        "401": { $ref: "#/components/responses/SignedOut" }
+        "429": { $ref: "#/components/responses/TooMany" }
+  /auth/logout:
+    post:
+      tags: [Session]
+      summary: Sign out and delete the stored session
+      parameters: [{ $ref: "#/components/parameters/Csrf" }]
+      responses:
+        "204": { description: Signed out }
+  /auth/me:
+    get:
+      tags: [Session]
+      summary: Get the signed-in user
+      security: [{ session: [] }]
+      responses:
+        "200": { $ref: "#/components/responses/User" }
+        "401": { $ref: "#/components/responses/SignedOut" }
+  /auth/demo:
+    get:
+      tags: [Session]
+      summary: Check whether demo sign-in is on
+      responses:
+        "200":
+          description: Demo state
+          content: { application/json: { schema: { type: object, properties: { enabled: { type: boolean } } } } }
+    post:
+      tags: [Session]
+      summary: Sign in to a shared demo account
+      description: Demo accounts see and change sample data only. The data resets at the first sign-in more than an hour after the last reset.
+      parameters: [{ $ref: "#/components/parameters/Csrf" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [role]
+              properties: { role: { type: string, enum: [user, owner, admin] } }
+      responses:
+        "200": { $ref: "#/components/responses/User" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "429": { $ref: "#/components/responses/TooMany" }
+  /restaurants:
+    get:
+      tags: [Restaurants]
+      summary: Search approved restaurants
+      description: |
+        Returns a plain array, unless `page`, `limit` or `date` is sent. With `date`, only restaurants that can seat the party are returned, and each one lists its `availableTimes`.
+      parameters:
+        - { name: search, in: query, description: "Matches name, tags or location", schema: { type: string, maxLength: 100 } }
+        - { name: cuisine, in: query, description: Repeat for more than one, schema: { type: array, items: { type: string } } }
+        - { name: priceRange, in: query, description: Repeat for more than one, schema: { type: array, items: { $ref: "#/components/schemas/PriceRange" } } }
+        - { name: location, in: query, schema: { type: string } }
+        - { name: rating, in: query, description: Lowest average review score, schema: { type: number, minimum: 1, maximum: 5 } }
+        - { name: sort, in: query, schema: { type: string, enum: [rating, price_low, price_high] } }
+        - { name: date, in: query, schema: { type: string, format: date } }
+        - { name: guests, in: query, description: Used with date, schema: { type: integer, minimum: 1, default: 2 } }
+        - { name: time, in: query, description: Used with date. Also finds tables up to an hour either side, schema: { $ref: "#/components/schemas/Time" } }
+        - { $ref: "#/components/parameters/Page" }
+        - { $ref: "#/components/parameters/Limit" }
+      responses:
+        "200":
+          description: Matching restaurants
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - { type: array, items: { $ref: "#/components/schemas/Restaurant" } }
+                  - type: object
+                    properties:
+                      items: { type: array, items: { $ref: "#/components/schemas/Restaurant" } }
+                      total: { type: integer }
+                      page: { type: integer }
+        "400": { $ref: "#/components/responses/Invalid" }
+  /restaurants/featured:
+    get:
+      tags: [Restaurants]
+      summary: List up to six featured restaurants
+      responses:
+        "200":
+          description: Featured restaurants
+          content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Restaurant" } } } }
+  /restaurants/{slug}:
+    get:
+      tags: [Restaurants]
+      summary: Get one restaurant
+      parameters: [{ name: slug, in: path, required: true, schema: { type: string } }]
+      responses:
+        "200": { $ref: "#/components/responses/Restaurant" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /restaurants/{id}/availability:
+    get:
+      tags: [Restaurants]
+      summary: Get availability for one day
+      parameters:
+        - { $ref: "#/components/parameters/Id" }
+        - { name: date, in: query, required: true, schema: { type: string, format: date } }
+      responses:
+        "200":
+          description: One entry for each dining time
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    time: { $ref: "#/components/schemas/Time" }
+                    availableSeats: { type: integer, description: "The largest party that can still be seated. Three free tables for two give 2, not 6, unless they can be joined." }
+                    isAvailable: { type: boolean }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /restaurants/{id}/reviews:
+    get:
+      tags: [Restaurants]
+      summary: List reviews, newest first
+      parameters:
+        - { $ref: "#/components/parameters/Id" }
+        - { $ref: "#/components/parameters/Page" }
+        - { $ref: "#/components/parameters/Limit" }
+      responses:
+        "200":
+          description: One page of reviews
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items: { type: array, items: { $ref: "#/components/schemas/Review" } }
+                  total: { type: integer }
+                  page: { type: integer }
+        "404": { $ref: "#/components/responses/NotFound" }
+    post:
+      tags: [Restaurants]
+      summary: Review a completed visit
+      security: [{ session: [] }]
+      parameters: [{ $ref: "#/components/parameters/Id" }, { $ref: "#/components/parameters/Csrf" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [bookingId, rating]
+              properties:
+                bookingId: { type: string }
+                rating: { type: integer, minimum: 1, maximum: 5 }
+                comment: { type: string, maxLength: 1000 }
+      responses:
+        "201":
+          description: Saved
+          content: { application/json: { schema: { $ref: "#/components/schemas/Review" } } }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /bookings:
+    post:
+      tags: [Bookings]
+      summary: Reserve a table
+      description: The server picks the tables. Two requests for the last table never both succeed.
+      security: [{ session: [] }]
+      parameters: [{ $ref: "#/components/parameters/Csrf" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [restaurantId, date, time, guests, contact]
+              properties:
+                restaurantId: { type: string }
+                date: { type: string, format: date }
+                time: { $ref: "#/components/schemas/Time" }
+                guests: { type: integer, minimum: 1 }
+                contact: { $ref: "#/components/schemas/Contact" }
+                occasion: { $ref: "#/components/schemas/Occasion" }
+                specialRequests: { type: string, maxLength: 1000 }
+      responses:
+        "201": { $ref: "#/components/responses/Booking" }
+        "400": { $ref: "#/components/responses/Invalid" }
+        "401": { $ref: "#/components/responses/SignedOut" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /bookings/my:
+    get:
+      tags: [Bookings]
+      summary: List my bookings
+      security: [{ session: [] }]
+      responses:
+        "200":
+          description: My bookings, latest date first. `reviewed` says whether the visit has a review.
+          content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Booking" } } } }
+        "401": { $ref: "#/components/responses/SignedOut" }
+  /bookings/{id}/cancel:
+    put:
+      tags: [Bookings]
+      summary: Cancel my booking
+      description: Released seats go to the longest-waiting party that fits.
+      security: [{ session: [] }]
+      parameters: [{ $ref: "#/components/parameters/Id" }, { $ref: "#/components/parameters/Csrf" }]
+      responses:
+        "200": { $ref: "#/components/responses/Booking" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /bookings/{id}/reschedule:
+    put:
+      tags: [Bookings]
+      summary: Move my booking
+      description: The old table is released only if the new one is reserved, in one transaction.
+      security: [{ session: [] }]
+      parameters: [{ $ref: "#/components/parameters/Id" }, { $ref: "#/components/parameters/Csrf" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [date, time, guests]
+              properties:
+                date: { type: string, format: date }
+                time: { $ref: "#/components/schemas/Time" }
+                guests: { type: integer, minimum: 1 }
+      responses:
+        "200": { $ref: "#/components/responses/Booking" }
+        "400": { $ref: "#/components/responses/Invalid" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /waitlist:
+    post:
+      tags: [Waitlist]
+      summary: Wait for a full time
+      security: [{ session: [] }]
+      parameters: [{ $ref: "#/components/parameters/Csrf" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [restaurantId, date, time, guests]
+              properties:
+                restaurantId: { type: string }
+                date: { type: string, format: date }
+                time: { $ref: "#/components/schemas/Time" }
+                guests: { type: integer, minimum: 1 }
+      responses:
+        "201":
+          description: Added to the waitlist
+          content: { application/json: { schema: { $ref: "#/components/schemas/WaitlistEntry" } } }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /waitlist/my:
+    get:
+      tags: [Waitlist]
+      summary: List my waiting and offered entries
+      security: [{ session: [] }]
+      responses:
+        "200":
+          description: Active entries, soonest first
+          content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/WaitlistEntry" } } } }
+  /waitlist/{id}:
+    delete:
+      tags: [Waitlist]
+      summary: Leave the waitlist or decline an offer
+      security: [{ session: [] }]
+      parameters: [{ $ref: "#/components/parameters/Id" }, { $ref: "#/components/parameters/Csrf" }]
+      responses:
+        "204": { description: Removed }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /owner/restaurant:
+    get:
+      tags: [Owner]
+      summary: Get my restaurant, or null
+      security: [{ session: [] }]
+      responses:
+        "200": { $ref: "#/components/responses/Restaurant" }
+    post:
+      tags: [Owner]
+      summary: Submit a restaurant for approval
+      security: [{ session: [] }]
+      parameters: [{ $ref: "#/components/parameters/Csrf" }]
+      requestBody: { $ref: "#/components/requestBodies/RestaurantForm" }
+      responses:
+        "201": { $ref: "#/components/responses/Restaurant" }
+        "400": { $ref: "#/components/responses/Invalid" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "413": { $ref: "#/components/responses/TooLarge" }
+    put:
+      tags: [Owner]
+      summary: Update my restaurant
+      description: Refused when the change would break a confirmed booking.
+      security: [{ session: [] }]
+      parameters: [{ $ref: "#/components/parameters/Csrf" }]
+      requestBody: { $ref: "#/components/requestBodies/RestaurantForm" }
+      responses:
+        "200": { $ref: "#/components/responses/Restaurant" }
+        "400": { $ref: "#/components/responses/Invalid" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "413": { $ref: "#/components/responses/TooLarge" }
+  /owner/tables:
+    put:
+      tags: [Owner]
+      summary: Save the floor plan
+      description: Reseats every upcoming booking on the new plan. If one cannot be seated, nothing is saved.
+      security: [{ session: [] }]
+      parameters: [{ $ref: "#/components/parameters/Csrf" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [tables, diningMinutes]
+              properties:
+                tables: { type: array, minItems: 1, maxItems: 60, items: { $ref: "#/components/schemas/Table" } }
+                diningMinutes: { type: integer, minimum: 30, maximum: 360 }
+      responses:
+        "200": { $ref: "#/components/responses/Restaurant" }
+        "400": { $ref: "#/components/responses/Invalid" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /owner/floor:
+    get:
+      tags: [Owner]
+      summary: See who sits where at one moment
+      security: [{ session: [] }]
+      parameters:
+        - { name: date, in: query, required: true, schema: { type: string, format: date } }
+        - { name: time, in: query, required: true, schema: { $ref: "#/components/schemas/Time" } }
+      responses:
+        "200":
+          description: Tables, each with its booking or null
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  diningMinutes: { type: integer }
+                  tables:
+                    type: array
+                    items:
+                      allOf:
+                        - { $ref: "#/components/schemas/Table" }
+                        - type: object
+                          properties:
+                            booking:
+                              type: object
+                              nullable: true
+                              properties:
+                                _id: { type: string }
+                                name: { type: string }
+                                time: { $ref: "#/components/schemas/Time" }
+                                guests: { type: integer }
+                                tables: { type: array, items: { type: string } }
+  /owner/bookings:
+    get:
+      tags: [Owner]
+      summary: List my restaurant's bookings
+      security: [{ session: [] }]
+      responses:
+        "200":
+          description: Bookings with the diner's name, email and phone
+          content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Booking" } } } }
+  /owner/bookings/{id}/status:
+    put:
+      tags: [Owner]
+      summary: Complete or cancel a booking
+      security: [{ session: [] }]
+      parameters: [{ $ref: "#/components/parameters/Id" }, { $ref: "#/components/parameters/Csrf" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties: { status: { type: string, enum: [confirmed, cancelled, completed] } }
+      responses:
+        "200": { $ref: "#/components/responses/Booking" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /owner/analytics:
+    get:
+      tags: [Owner]
+      summary: Summarise the last 30 days
+      security: [{ session: [] }]
+      responses:
+        "200":
+          description: Totals, guests per day and occupancy per time
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  from: { type: string, format: date }
+                  to: { type: string, format: date }
+                  days: { type: integer }
+                  totalSeats: { type: integer }
+                  totals:
+                    type: object
+                    properties:
+                      bookings: { type: integer }
+                      guests: { type: integer }
+                      confirmed: { type: integer }
+                      completed: { type: integer }
+                      cancelled: { type: integer }
+                      cancellationRate: { type: number, description: Percent }
+                  daily: { type: array, items: { type: object, properties: { date: { type: string, format: date }, bookings: { type: integer }, guests: { type: integer } } } }
+                  slots: { type: array, items: { type: object, properties: { time: { $ref: "#/components/schemas/Time" }, bookings: { type: integer }, guests: { type: integer }, occupancy: { type: number, description: Percent } } } }
+  /owner/events:
+    get:
+      tags: [Owner]
+      summary: Follow changes live
+      description: |
+        Server-sent events. A `bookings` event with empty data means something changed; fetch the bookings or floor again. The stream carries no personal data. It closes after 10 minutes and the browser reconnects.
+      security: [{ session: [] }]
+      responses:
+        "200":
+          description: Event stream
+          content: { text/event-stream: { schema: { type: string } } }
+  /admin/restaurants:
+    get:
+      tags: [Admin]
+      summary: List every restaurant with its owner
+      security: [{ session: [] }]
+      responses:
+        "200":
+          description: All restaurants, newest first
+          content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Restaurant" } } } }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /admin/restaurants/{id}/approve:
+    put:
+      tags: [Admin]
+      summary: Approve, reject or suspend a restaurant
+      security: [{ session: [] }]
+      parameters: [{ $ref: "#/components/parameters/Id" }, { $ref: "#/components/parameters/Csrf" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties: { status: { type: string, enum: [approved, rejected, pending] } }
+      responses:
+        "200": { $ref: "#/components/responses/Restaurant" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /admin/stats:
+    get:
+      tags: [Admin]
+      summary: Get totals and the ten latest bookings
+      security: [{ session: [] }]
+      responses:
+        "200":
+          description: Platform totals
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  users: { type: object, properties: { totalUsers: { type: integer }, totalOwners: { type: integer }, total: { type: integer } } }
+                  restaurants: { type: object, properties: { total: { type: integer } } }
+                  bookings: { type: object, properties: { total: { type: integer } } }
+                  latestBookings: { type: array, items: { $ref: "#/components/schemas/Booking" } }
+components:
+  securitySchemes:
+    session: { type: apiKey, in: cookie, name: qd_session }
+  parameters:
+    Csrf: { name: X-CSRF-Token, in: header, required: true, description: Value from GET /auth/csrf, schema: { type: string } }
+    Id: { name: id, in: path, required: true, schema: { type: string, pattern: "^[0-9a-f]{24}$" } }
+    Page: { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+    Limit: { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 50 } }
+  requestBodies:
+    RestaurantForm:
+      required: true
+      description: Every text field is required when creating, and optional when updating.
+      content:
+        multipart/form-data:
+          schema:
+            type: object
+            properties:
+              name: { type: string, maxLength: 200 }
+              description: { type: string, maxLength: 5000 }
+              cuisine: { type: string }
+              priceRange: { $ref: "#/components/schemas/PriceRange" }
+              location: { type: string }
+              address: { type: string }
+              chef: { type: string }
+              tags: { type: string, description: "Up to 20, separated by commas" }
+              totalSeats: { type: integer, default: 20, description: Comes from the floor plan once tables are set }
+              availableSlots: { type: string, description: "HH:mm times separated by commas", example: "18:00,19:00,20:00" }
+              image: { type: string, format: binary, description: "JPEG, PNG or WebP, at most 5 MB" }
+  responses:
+    User: { description: The user, content: { application/json: { schema: { $ref: "#/components/schemas/User" } } } }
+    Restaurant: { description: The restaurant, content: { application/json: { schema: { $ref: "#/components/schemas/Restaurant" } } } }
+    Booking: { description: The booking, content: { application/json: { schema: { $ref: "#/components/schemas/Booking" } } } }
+    Invalid: { description: A field is missing or not valid, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+    SignedOut: { description: Sign-in is needed or the details are wrong, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+    Forbidden: { description: "Not allowed for this account, or the CSRF token is wrong", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+    NotFound: { description: Not found, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+    Conflict: { description: "The current state does not allow this, for example no table is left", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+    TooLarge: { description: The image is larger than 5 MB, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+    TooMany: { description: Too many attempts; try again later, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  schemas:
+    Error: { type: object, required: [message], properties: { message: { type: string } } }
+    Time: { type: string, pattern: "^([01]\\d|2[0-3]):[0-5]\\d$", example: "19:00" }
+    PriceRange: { type: string, enum: ["$", "$$", "$$$", "$$$$"] }
+    Occasion: { type: string, enum: [Birthday, Anniversary, Date Night, Business Dining] }
+    Contact:
+      type: object
+      required: [name, email, phone]
+      properties:
+        name: { type: string, maxLength: 100 }
+        email: { type: string, format: email }
+        phone: { type: string, description: 7 to 15 digits }
+    User:
+      type: object
+      properties:
+        _id: { type: string }
+        name: { type: string }
+        email: { type: string }
+        phone: { type: string }
+        role: { type: string, enum: [user, owner, admin] }
+        isDemo: { type: boolean }
+    Table:
+      type: object
+      required: [label, seats, x, y]
+      properties:
+        label: { type: string, maxLength: 12 }
+        seats: { type: integer, minimum: 1, maximum: 30 }
+        x: { type: number, minimum: 0, maximum: 100, description: Percent from the left }
+        y: { type: number, minimum: 0, maximum: 100, description: Percent from the top }
+        group: { type: string, maxLength: 20, description: Tables with the same group can be joined. At most 6 in a group }
+    Restaurant:
+      type: object
+      properties:
+        _id: { type: string }
+        name: { type: string }
+        slug: { type: string }
+        description: { type: string }
+        cuisine: { type: string }
+        priceRange: { $ref: "#/components/schemas/PriceRange" }
+        rating: { type: number, description: Average of stored reviews }
+        reviewCount: { type: integer }
+        location: { type: string }
+        address: { type: string }
+        image: { type: string }
+        chef: { type: string }
+        tags: { type: array, items: { type: string } }
+        availableSlots: { type: array, items: { $ref: "#/components/schemas/Time" } }
+        availableTimes: { type: array, items: { $ref: "#/components/schemas/Time" }, description: Only in a search with a date }
+        totalSeats: { type: integer }
+        tables: { type: array, items: { $ref: "#/components/schemas/Table" }, description: Empty until the owner draws a floor plan }
+        diningMinutes: { type: integer }
+        status: { type: string, enum: [pending, approved, rejected] }
+        featured: { type: boolean }
+        exclusive: { type: boolean }
+        isDemo: { type: boolean }
+    Booking:
+      type: object
+      properties:
+        _id: { type: string }
+        bookingId: { type: string, example: GR-1A2B3C4D }
+        restaurant: { description: "Id, or a short restaurant record", oneOf: [{ type: string }, { type: object }] }
+        user: { description: "Id, or a short user record", oneOf: [{ type: string }, { type: object }] }
+        date: { type: string, format: date-time, description: Midnight UTC of the dining day }
+        time: { $ref: "#/components/schemas/Time" }
+        guests: { type: integer }
+        tables: { type: array, items: { type: string } }
+        durationMinutes: { type: integer }
+        contact: { $ref: "#/components/schemas/Contact" }
+        occasion: { $ref: "#/components/schemas/Occasion" }
+        specialRequests: { type: string }
+        status: { type: string, enum: [confirmed, cancelled, completed] }
+        reviewed: { type: boolean, description: Only in my bookings }
+    Review:
+      type: object
+      properties:
+        _id: { type: string }
+        user: { type: object, properties: { _id: { type: string }, name: { type: string } } }
+        rating: { type: integer }
+        comment: { type: string }
+        createdAt: { type: string, format: date-time }
+    WaitlistEntry:
+      type: object
+      properties:
+        _id: { type: string }
+        restaurant: { type: object }
+        date: { type: string, format: date-time }
+        time: { $ref: "#/components/schemas/Time" }
+        guests: { type: integer }
+        status: { type: string, enum: [waiting, offered] }
+        expiresAt: { type: string, format: date-time, description: "Set on an offer, which holds the table for 30 minutes. Accept it with POST /bookings" }

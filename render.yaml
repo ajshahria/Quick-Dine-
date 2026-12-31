@@ -20,3 +20,5 @@ services:
         sync: false
       - key: FRONTEND_ORIGINS
         value: https://quick-dine-jade.vercel.app
+      - key: DEMO_MODE
+        value: "true"

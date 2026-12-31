@@ -1,4 +1,17 @@
-# Implementation and evidence — updated 1 December 2026
+# Implementation and evidence
+
+Updated 31 December 2026. The sections below this one are earlier records and describe the project as it was then.
+
+## Portfolio upgrade, 31 December 2026
+
+Baseline: `main` at `24b3f49`, 50 API tests and 56 client tests.
+
+- **Booking engine:** real tables with meal durations and joined tables, search by date and party size, rescheduling, a waitlist with 30-minute offers, and an owner floor plan that updates live.
+- **Visitor experience:** one-click demo accounts, a notice and saved list while the server wakes up, WebP images, page-level code loading, a page for unknown addresses, an error screen, real pages behind the footer links, and a calendar file for bookings.
+- **Corrections:** quick-booking buttons use the dining day in Asia/Dhaka, opening times come from the restaurant, and ratings come only from stored reviews. The rating caveat further down no longer applies.
+- **Proof:** browser tests with accessibility checks, an [API reference](openapi.yaml) checked against the routes in CI, and [decision records](decisions/README.md).
+
+Not done: emails, link previews for each restaurant, and always-on hosting. These need outside services or a paid plan.
 
 ## December 2026 update
 
