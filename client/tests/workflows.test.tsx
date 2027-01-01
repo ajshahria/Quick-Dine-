@@ -27,7 +27,7 @@ const server=setupServer(
     if(request.headers.get("x-csrf-token")!=="test-csrf") return new HttpResponse(null,{status:403});
     loggedIn=true;return HttpResponse.json(user);
   }),
-  http.post("http://localhost/api/auth/register",()=>{loggedIn=true;return HttpResponse.json(user,{status:201});}),
+  http.post("http://localhost/api/auth/register",()=>HttpResponse.json({message:"Check your inbox"},{status:202})),
   http.post("http://localhost/api/auth/logout",()=>{loggedIn=false;return new HttpResponse(null,{status:204});}),
   http.get("http://localhost/api/restaurants/test-table",()=>HttpResponse.json(restaurant)),
   http.get("http://localhost/api/restaurants",()=>HttpResponse.json({items:[restaurant],total:1,page:1})),
@@ -43,7 +43,7 @@ function SessionPanel() {
   const {user,loading,login,register,logout}=useAppContext();
   return <><p>{loading?"Restoring":user?`Signed in: ${user.name}`:"Signed out"}</p>
     <button onClick={()=>login("account@example.test","Password123!")}>Test login</button>
-    <button onClick={()=>register("New","new@example.test","Password123!")}>Test registration</button>
+    <button onClick={()=>register("New","new.person@gmail.com","Password123!")}>Test registration</button>
     <button onClick={()=>logout()}>Test logout</button></>;
 }
 describe("session flow",()=>{
@@ -57,8 +57,8 @@ describe("session flow",()=>{
     expect(localStorage.getItem("token")).toBeNull();
     await userEvent.click(screen.getByText("Test logout"));await screen.findByText("Signed out", {selector:"p"});
   });
-  it("registers and shows user",async()=>{
-    wrapper(<SessionPanel/>);await screen.findByText("Signed out", {selector:"p"});await userEvent.click(screen.getByText("Test registration"));await screen.findByText("Signed in: Account Name");
+  it("registering alone does not sign in",async()=>{
+    wrapper(<SessionPanel/>);await screen.findByText("Signed out", {selector:"p"});await userEvent.click(screen.getByText("Test registration"));expect(screen.getByText("Signed out", {selector:"p"})).toBeInTheDocument();
   });
   it("displays login errors and remains signed out",async()=>{
     server.use(http.post("http://localhost/api/auth/login",()=>HttpResponse.json({message:"Invalid email or password"},{status:401})));
@@ -215,10 +215,10 @@ describe("complete page journeys",()=>{
     wrapper(<App/>,"/dashboard");await userEvent.click(await screen.findByText("AUTHENTICATE"));await userEvent.type(screen.getByLabelText("EMAIL ADDRESS"),"account@example.test");await userEvent.type(screen.getByLabelText("PASSWORD"),"Password123!");
     commonPages();await userEvent.click(screen.getByRole("button",{name:"LOGIN",exact:true}));await screen.findByText(/Welcome back, Account/);expect(screen.queryByPlaceholderText("you@example.com")).not.toBeInTheDocument();
   });
-  it("real registration modal sends owner choice and closes",async()=>{
+  it("real registration modal asks for email confirmation",async()=>{
     wrapper(<App/>,"/dashboard");await userEvent.click(await screen.findByText("AUTHENTICATE"));await userEvent.click(screen.getByRole("button",{name:"SIGN UP",exact:true}));
-    await userEvent.type(screen.getByLabelText("FULL NAME"),"New Owner");await userEvent.type(screen.getByLabelText("EMAIL ADDRESS"),"new@example.test");await userEvent.type(screen.getByLabelText("PASSWORD"),"Password123!");await userEvent.type(screen.getByPlaceholderText("+1 (555) 000-0000"),"01712345678");await userEvent.click(screen.getByLabelText("I am a Restaurant Owner / Manager"));
-    commonPages();await userEvent.click(screen.getByRole("button",{name:"CREATE ACCOUNT"}));await screen.findByText(/Welcome back, Account/);
+    await userEvent.type(screen.getByLabelText("FULL NAME"),"New Owner");await userEvent.type(screen.getByLabelText("EMAIL ADDRESS"),"new.owner@gmail.com");await userEvent.type(screen.getByLabelText("PASSWORD"),"Password123!");await userEvent.type(screen.getByPlaceholderText("+1 (555) 000-0000"),"01712345678");await userEvent.click(screen.getByLabelText("I am a Restaurant Owner / Manager"));
+    await userEvent.click(screen.getByRole("button",{name:"CREATE ACCOUNT"}));await screen.findByRole("heading",{name:"Check your inbox"});
   });
 });
 async function fillRestaurant() {

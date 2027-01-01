@@ -68,15 +68,6 @@ describe("authentication and browser security", () => {
     expect(response.headers["x-powered-by"]).toBeUndefined();
   });
 
-  test("registers with HttpOnly cookie, no token/password JSON, and cannot self-register admin", async () => {
-    const c=await client();
-    const r=await c.send("post","/api/auth/register",{name:"New User",email:" NEW@EXAMPLE.TEST ",password:"Password123!",role:"admin"}).expect(201);
-    expect(r.body).toMatchObject({email:"new@example.test",role:"user"});
-    expect(r.body.token).toBeUndefined();expect(r.body.password).toBeUndefined();
-    expect(r.headers["set-cookie"].join(";")).toContain("HttpOnly");
-    expect(r.headers["set-cookie"].join(";")).toContain("SameSite=Lax");
-    await c.agent.get("/api/auth/me").expect(200);
-  });
   test("login, current user, logout and copied-token revocation", async () => {
     const c=await client();
     const r=await c.send("post","/api/auth/login",{email:diner.email,password:"Password123!"}).expect(200);
@@ -92,8 +83,9 @@ describe("authentication and browser security", () => {
     expect(r.body.message).toBe("Invalid email or password");
   });
   test("duplicate registration and malformed registration rejected", async () => {
+    await User.updateOne({_id:diner._id},{email:"taken.name@gmail.com"});
     const c=await client();
-    await c.send("post","/api/auth/register",{name:"Another",email:diner.email,password:"Password123!"}).expect(409);
+    await c.send("post","/api/auth/register",{name:"Another",email:"taken.name@gmail.com",password:"Password123!"}).expect(409);
     for (const body of [{}, {name:"A",email:"bad",password:"Password123!"},{name:"A",email:"a@b.test",password:"short"},{name:"A",email:"a@b.test",password:"Password123!",phone:"abc"}]) await c.send("post","/api/auth/register",body).expect(400);
   });
   test("missing, tampered and expired cookies and Bearer-only credentials rejected", async () => {

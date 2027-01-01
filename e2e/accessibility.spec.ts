@@ -15,6 +15,8 @@ const publicPages = [
     { path: "/search", ready: "Demo Table" },
     { path: "/restaurant/demo-table", ready: "Demo Table" },
     { path: "/about", ready: "About QuickDine" },
+    { path: "/confirm-email", ready: "Confirm your email" },
+    { path: "/reset-password", ready: "Choose a new password" },
     { path: "/missing", ready: "This table doesn't exist" },
 ];
 

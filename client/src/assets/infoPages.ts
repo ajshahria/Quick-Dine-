@@ -38,9 +38,9 @@ const info = {
         title: "Privacy policy",
         intro: "This page lists what QuickDine stores and why.",
         sections: [
-            { heading: "What is stored", body: "Your name, email address, optional phone number and a one-way hash of your password. Each booking also stores the contact details, party size, occasion and special requests you enter. Reviews show your name publicly." },
+            { heading: "What is stored", body: "Your name, email address, optional phone number and a one-way hash of your password. A sign-up that is never confirmed is deleted after 24 hours. Each booking also stores the contact details, party size, occasion and special requests you enter. Reviews show your name publicly." },
             { heading: "Who can see it", body: "The restaurant you book sees that booking's contact details and requests. Administrators can see accounts and recent bookings. QuickDine does not sell data or show adverts." },
-            { heading: "Where it is kept", body: "The website is hosted by Vercel, the API by Render, data by MongoDB Atlas and uploaded restaurant photos by Cloudinary." },
+            { heading: "Where it is kept", body: "The website is hosted by Vercel, the API by Render, data by MongoDB Atlas and uploaded restaurant photos by Cloudinary. Brevo delivers account emails, so it receives your email address." },
             { heading: "Deleting your data", body: "There is no self-service deletion yet. Open an issue on GitHub to ask for it, and leave personal details out of the issue because it is public." },
         ],
     },

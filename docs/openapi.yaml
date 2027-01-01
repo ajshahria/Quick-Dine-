@@ -35,7 +35,7 @@ paths:
   /auth/register:
     post:
       tags: [Session]
-      summary: Create a diner or owner account and sign in
+      summary: Email a link that creates a diner or owner account
       parameters: [{ $ref: "#/components/parameters/Csrf" }]
       requestBody:
         required: true
@@ -46,14 +46,72 @@ paths:
               required: [name, email, password]
               properties:
                 name: { type: string, maxLength: 100 }
-                email: { type: string, format: email, maxLength: 254 }
+                email: { type: string, format: email, maxLength: 254, description: A Gmail address without a plus alias }
                 password: { type: string, minLength: 8, description: At most 72 bytes }
                 phone: { type: string, description: 11 to 15 digits }
                 role: { type: string, enum: [user, owner], default: user }
       responses:
+        "202": { description: Confirmation email sent }
+        "400": { $ref: "#/components/responses/Invalid" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "429": { $ref: "#/components/responses/TooMany" }
+        "502": { description: The email could not be sent }
+        "503": { description: Email is not set up }
+  /auth/confirm-email:
+    post:
+      tags: [Session]
+      summary: Create the account from an emailed link and sign in
+      description: The token works once, for 24 hours.
+      parameters: [{ $ref: "#/components/parameters/Csrf" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token]
+              properties: { token: { type: string } }
+      responses:
         "201": { $ref: "#/components/responses/User" }
         "400": { $ref: "#/components/responses/Invalid" }
         "409": { $ref: "#/components/responses/Conflict" }
+        "429": { $ref: "#/components/responses/TooMany" }
+  /auth/forgot-password:
+    post:
+      tags: [Session]
+      summary: Email a password reset link
+      description: The reply is the same whether or not the address has an account.
+      parameters: [{ $ref: "#/components/parameters/Csrf" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email]
+              properties: { email: { type: string, format: email } }
+      responses:
+        "202": { description: A link was sent if the account exists }
+        "400": { $ref: "#/components/responses/Invalid" }
+        "429": { $ref: "#/components/responses/TooMany" }
+        "503": { description: Email is not set up }
+  /auth/reset-password:
+    post:
+      tags: [Session]
+      summary: Set a new password from an emailed link and sign in
+      description: The token works once, for 1 hour. Every other session ends.
+      parameters: [{ $ref: "#/components/parameters/Csrf" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token, password]
+              properties: { token: { type: string }, password: { type: string, minLength: 8, description: At most 72 bytes } }
+      responses:
+        "200": { $ref: "#/components/responses/User" }
+        "400": { $ref: "#/components/responses/Invalid" }
         "429": { $ref: "#/components/responses/TooMany" }
   /auth/login:
     post:
@@ -71,6 +129,7 @@ paths:
       responses:
         "200": { $ref: "#/components/responses/User" }
         "401": { $ref: "#/components/responses/SignedOut" }
+        "403": { description: The email is not confirmed yet }
         "429": { $ref: "#/components/responses/TooMany" }
   /auth/logout:
     post:
