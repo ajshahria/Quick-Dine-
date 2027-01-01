@@ -17,7 +17,7 @@ test("the owner sees a booking arrive live, and the waitlist fills a cancelled t
     await owner.goto("/");
     await owner.getByRole("button", { name: "Sign In" }).click();
     await owner.getByLabel("EMAIL ADDRESS").fill("host@example.test");
-    await owner.getByLabel("PASSWORD").fill("DemoPassword123!");
+    await owner.getByLabel("PASSWORD", { exact: true }).fill("DemoPassword123!");
     await owner.getByRole("button", { name: "LOGIN", exact: true }).click();
     await expect(owner.getByRole("dialog")).toBeHidden();
     await owner.goto("/owner/dashboard");

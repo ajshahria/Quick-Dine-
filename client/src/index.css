@@ -36,6 +36,11 @@ body {
   outline-offset: 2px;
 }
 
+/* Password fields have their own show button, so Edge's built-in one is hidden. */
+::-ms-reveal {
+  display: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after {
     animation-duration: 0.01ms !important;

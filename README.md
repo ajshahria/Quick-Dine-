@@ -20,7 +20,7 @@
 
 QuickDine is a full-stack web application for three kinds of people. Diners search for a table and book it. Owners draw their floor plan and watch it fill. Administrators approve restaurants.
 
-**Try it without an account.** Choose Diner, Owner or Admin on the home page. You get sample data that resets, and nothing you do affects real bookings. The API sleeps when nobody uses it, so the first visit can take up to a minute.
+**Try it without an account.** [Run it on your computer](#run-it) with one command, then choose Diner, Owner or Admin on the home page. You get sample data that resets. These demo buttons are turned off on the live site, where you need an account to book. The live API sleeps when nobody uses it, so the first visit can take up to a minute.
 
 ## The hard part
 
@@ -74,6 +74,7 @@ flowchart LR
     API --> Images["Cloudinary"]
 ```
 
+- **Accounts** need a Gmail address, confirmed by an emailed link. A forgotten password is reset the same way, and an eye button on every password field shows what was typed. [More](docs/decisions/0007-account-emails.md)
 - **Sessions** live in an HttpOnly cookie and can be revoked. Changes need a CSRF token. [More](docs/decisions/0003-cookie-sessions.md)
 - **Demo data** is separated from real data in every query. [More](docs/decisions/0004-demo-data.md)
 - **Live updates** say only that something changed, so they carry no personal data. [More](docs/decisions/0005-live-updates.md)
@@ -100,9 +101,9 @@ To use your own database, or to deploy, see [running and deploying](docs/OPERATI
 
 | Suite | What it checks | Tests |
 |---|---|---:|
-| API | Real HTTP requests against a temporary MongoDB, including competing bookings | 76 |
-| Client | Screens and forms with a mocked API | 104 |
-| Browser | Complete journeys in all three roles, the last-table race, phone width and accessibility | 18 |
+| API | Real HTTP requests against a temporary MongoDB, including competing bookings | 99 |
+| Client | Screens and forms with a mocked API | 119 |
+| Browser | Complete journeys in all three roles, the last-table race, phone width and accessibility | 24 |
 
 ```bash
 npm ci

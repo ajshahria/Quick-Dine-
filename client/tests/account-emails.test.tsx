@@ -83,3 +83,24 @@ describe("forgotten password",()=>{
     await click("Save new password");await expect.poll(path).toBe("/owner/dashboard");expect(calls).toEqual([{path:"reset-password",body:{token:"abc",password:"Password123!"}}]);
   });
 });
+
+describe("show password",()=>{
+  it("starts hidden, shows on request without submitting, and hides again on submit",async()=>{
+    server.use(http.post("http://localhost/api/auth/login",()=>HttpResponse.json({message:"Invalid email or password"},{status:401})));
+    open("/about");await userEvent.click((await screen.findAllByRole("button",{name:/^(login|sign in)$/i}))[0]);
+    const field=screen.getByLabelText("PASSWORD");await userEvent.type(screen.getByLabelText("EMAIL ADDRESS"),"old@example.test");await userEvent.type(field,"Password123!");
+    expect(field).toHaveAttribute("type","password");
+    await userEvent.click(screen.getByRole("button",{name:"Show password"}));
+    expect(field).toHaveAttribute("type","text");expect(field).toHaveValue("Password123!");expect(calls).toHaveLength(0);
+    await userEvent.click(screen.getByRole("button",{name:"Hide password"}));expect(field).toHaveAttribute("type","password");
+    await userEvent.click(screen.getByRole("button",{name:"Show password"}));await userEvent.type(field,"{Enter}");
+    await screen.findByText("Invalid email or password");expect(field).toBeInTheDocument();expect(field).toHaveAttribute("type","password");
+  });
+  it("shows each reset field separately",async()=>{
+    open("/reset-password?token=abc");
+    const first=await screen.findByLabelText("NEW PASSWORD"),second=screen.getByLabelText("REPEAT NEW PASSWORD");
+    await userEvent.click(screen.getByRole("button",{name:"Show repeated password"}));
+    expect(first).toHaveAttribute("type","password");expect(second).toHaveAttribute("type","text");
+    await userEvent.click(screen.getByRole("button",{name:"Show new password"}));expect(first).toHaveAttribute("type","text");
+  });
+});

@@ -32,7 +32,7 @@ for (const { label, path } of roles) {
         await page.goto("/admin/dashboard");
         await page.getByRole("button", { name: "AUTHENTICATE" }).click();
         await page.getByLabel("EMAIL ADDRESS").fill(`${label}@example.test`);
-        await page.getByLabel("PASSWORD").fill("DemoPassword123!");
+        await page.getByLabel("PASSWORD", { exact: true }).fill("DemoPassword123!");
         await page.getByRole("button", { name: "LOGIN", exact: true }).click();
         await expect(page).toHaveURL(new RegExp(`:4173${path}$`));
         await expect(page.getByRole("main").getByRole("heading").first()).toBeVisible();
