@@ -116,7 +116,7 @@ The first two suites need `npm ci` in `server/` and `client/`, which `npm run de
 ## Known limits
 
 - The API runs on a free plan that sleeps, so a first visit can be slow. Paid hosting is the real fix.
-- Waitlist offers appear in My Bookings. There are no emails yet.
+- Waitlist offers appear in My Bookings. Email is used only to confirm sign-ups and reset passwords.
 - Search by date checks every matching restaurant. It suits hundreds of restaurants, not many thousands.
 - Live updates work with one API instance. More would need a shared channel.
 - Shared links show the same preview for every restaurant.

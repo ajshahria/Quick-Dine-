@@ -20,6 +20,7 @@ If Vite reports `EACCES` on port 5173, Windows has reserved that port. Run `npm 
 | `JWT_SECRET` | Yes | At least 32 random characters |
 | `FRONTEND_ORIGINS` | Yes in production | Addresses allowed to make changes, separated by commas |
 | `CLOUDINARY_URL` | For uploads | Image storage |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `EMAIL_FROM` | For sign-up and password resets | Mail service login and verified sender; the links use the first `FRONTEND_ORIGINS` address |
 | `DEMO_MODE` | No | `true` turns on one-click demo accounts |
 | `PORT` | No | Defaults to 5000 |
 

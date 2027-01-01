@@ -8,3 +8,4 @@ Short notes on choices that shaped QuickDine: what was needed, what was chosen, 
 4. [Separate demo data with one flag](0004-demo-data.md)
 5. [Send live updates as "something changed"](0005-live-updates.md)
 6. [Make the first visit work on free hosting](0006-first-visit.md)
+7. [Confirm sign-ups and reset passwords by email](0007-account-emails.md)

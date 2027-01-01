@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import toast from "react-hot-toast";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAppContext } from "../context/AppContext.tsx";
 import { useDialog } from "../lib/useDialog.ts";
@@ -6,8 +7,10 @@ import { pathAfterSignIn } from "../lib/dashboards.ts";
 import DemoButtons from "./DemoButtons.tsx";
 import { X, Mail, Lock, User, Phone } from "lucide-react";
 
+const focusOnMount = (element: HTMLElement | null) => element?.focus();
+
 export default function AuthModal() {
-    const { isAuthModalOpen, setAuthModalOpen, authMode, setAuthMode, login, register, demoEnabled } = useAppContext();
+    const { isAuthModalOpen, setAuthModalOpen, authMode, setAuthMode, login, register, forgotPassword, demoEnabled } = useAppContext();
     const isLoginTab = authMode === "login";
     const navigate = useNavigate();
     const { pathname } = useLocation();
@@ -20,6 +23,8 @@ export default function AuthModal() {
     const [isOwner, setIsOwner] = useState<boolean>(false);
 
     const [formLoading, setFormLoading] = useState(false);
+    const [isForgot, setIsForgot] = useState(false);
+    const [emailSent, setEmailSent] = useState(false);
 
     const resetForm = () => {
         setName("");
@@ -27,6 +32,14 @@ export default function AuthModal() {
         setPassword("");
         setPhone("");
         setIsOwner(false);
+        setIsForgot(false);
+        setEmailSent(false);
+    };
+
+    const showTab = (mode: "login" | "register") => {
+        setAuthMode(mode);
+        setIsForgot(false);
+        setEmailSent(false);
     };
 
     const handleClose = () => {
@@ -38,14 +51,23 @@ export default function AuthModal() {
 
     if (!isAuthModalOpen) return null;
 
+    const sendEmail = async () => {
+        setFormLoading(true);
+        const sent = isForgot
+            ? await forgotPassword(email)
+            : await register(name, email, password, phone, isOwner ? "owner" : "user");
+        setFormLoading(false);
+        return sent;
+    };
+
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
+        if (!isLoginTab || isForgot) {
+            setEmailSent(await sendEmail());
+            return;
+        }
         setFormLoading(true);
-
-        const account = isLoginTab
-            ? await login(email, password)
-            : await register(name, email, password, phone, isOwner ? "owner" : "user");
-
+        const account = await login(email, password);
         setFormLoading(false);
         if (account) {
             handleClose();
@@ -81,7 +103,7 @@ export default function AuthModal() {
                     <button
                         type="button"
                         aria-pressed={isLoginTab}
-                        onClick={() => setAuthMode("login")}
+                        onClick={() => showTab("login")}
                         className={`flex-1 py-5 text-center text-xs font-medium tracking-widest transition-soft cursor-pointer ${
                             isLoginTab
                                 ? "text-primary border-b-2 border-primary bg-surface-container-lowest"
@@ -93,7 +115,7 @@ export default function AuthModal() {
                     <button
                         type="button"
                         aria-pressed={!isLoginTab}
-                        onClick={() => setAuthMode("register")}
+                        onClick={() => showTab("register")}
                         className={`flex-1 py-5 text-center text-xs font-medium tracking-widest transition-soft cursor-pointer ${
                             !isLoginTab
                                 ? "text-primary border-b-2 border-primary bg-surface-container-lowest"
@@ -104,13 +126,40 @@ export default function AuthModal() {
                     </button>
                 </div>
 
+                {emailSent ? (
+                    <div className="p-8 text-center">
+                        <Mail size={32} strokeWidth={1.4} aria-hidden="true" className="text-secondary mx-auto mb-5" />
+                        <h2 id="auth-title" ref={focusOnMount} tabIndex={-1} className="font-display text-2xl font-medium text-primary tracking-tight focus:outline-none">Check your inbox</h2>
+                        <p className="text-sm text-black/65 mt-3 leading-relaxed">
+                            {isForgot ? "If an account uses " : "We sent a link to "}
+                            <strong className="font-medium text-primary break-words">{email}</strong>
+                            {isForgot ? ", we've sent a reset link. It works for 1 hour." : ". Open it within 24 hours to finish creating your account."} Check your spam folder too.
+                        </p>
+                        <button
+                            type="button"
+                            disabled={formLoading}
+                            onClick={async () => { if (await sendEmail()) toast.success(isForgot ? "Requested again" : "Email sent again"); }}
+                            className="w-full mt-8 bg-primary hover:bg-secondary text-white py-3.5 px-4 text-xs font-medium tracking-widest uppercase transition-colors disabled:opacity-75 cursor-pointer"
+                        >
+                            {formLoading ? "Sending..." : "Send again"}
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => (isForgot ? showTab("login") : setEmailSent(false))}
+                            className="mt-5 text-xs text-black/65 underline hover:text-primary cursor-pointer"
+                        >
+                            {isForgot ? "Back to sign in" : "Use a different email"}
+                        </button>
+                    </div>
+                ) : (
+                <>
                 {/* Form Content */}
                 <form onSubmit={handleSubmit} className="p-8 space-y-6 flex-1 flex flex-col justify-between">
                     <div>
                         <div className="text-center mb-8">
-                            <h2 id="auth-title" className="font-display text-2xl font-medium text-primary tracking-tight">Welcome to QuickDine</h2>
+                            <h2 id="auth-title" className="font-display text-2xl font-medium text-primary tracking-tight">{isForgot ? "Forgot your password?" : "Welcome to QuickDine"}</h2>
                             <p className="text-xs text-black/65 mt-2 leading-relaxed">
-                                Access your exclusive reservations and curated dining profile.
+                                {isForgot ? "Enter your email and we'll send you a link to choose a new one." : "Access your exclusive reservations and curated dining profile."}
                             </p>
                         </div>
 
@@ -156,10 +205,16 @@ export default function AuthModal() {
                                         required
                                         value={email}
                                         onChange={(e) => setEmail(e.target.value)}
-                                        placeholder="you@example.com"
+                                        pattern={isLoginTab ? undefined : ".+@[Gg][Mm][Aa][Ii][Ll]\\.[Cc][Oo][Mm]"}
+                                        title={isLoginTab ? undefined : "Use a Gmail address (name@gmail.com)"}
+                                        aria-describedby={isLoginTab ? undefined : "auth-email-hint"}
+                                        placeholder={isLoginTab ? "you@example.com" : "you@gmail.com"}
                                         className="w-full pl-7 pb-2 pt-1 text-sm bg-transparent border-b border-outline-variant/60 focus:border-secondary focus:outline-none transition-colors"
                                     />
                                 </div>
+                                {!isLoginTab && (
+                                    <p id="auth-email-hint" className="text-left text-[11px] text-black/65">Use your own Gmail. We'll email you a link to confirm it.</p>
+                                )}
                             </div>
 
                             {/* Phone Field (Register Only) */}
@@ -186,6 +241,7 @@ export default function AuthModal() {
                             )}
 
                             {/* Password Field */}
+                            {!isForgot && (
                             <div className="space-y-1">
                                 <label htmlFor="auth-password" className="block text-left text-[10px] font-medium text-black/65 tracking-wider uppercase">
                                     PASSWORD
@@ -206,7 +262,13 @@ export default function AuthModal() {
                                         className="w-full pl-7 pb-2 pt-1 text-sm bg-transparent border-b border-outline-variant/60 focus:border-secondary focus:outline-none transition-colors"
                                     />
                                 </div>
+                                {isLoginTab && (
+                                    <button type="button" onClick={() => setIsForgot(true)} className="block ml-auto pt-1 text-xs text-black/65 underline hover:text-primary cursor-pointer">
+                                        Forgot password?
+                                    </button>
+                                )}
                             </div>
+                            )}
 
                             {/* Owner Checkbox (Register Only) */}
                             {!isLoginTab && (
@@ -233,9 +295,14 @@ export default function AuthModal() {
                             disabled={formLoading}
                             className="w-full bg-primary hover:bg-secondary text-white py-3.5 px-4 text-xs font-medium tracking-widest uppercase focus:outline-none transition-colors disabled:opacity-75 cursor-pointer"
                         >
-                            {formLoading ? "PROCESSING..." : isLoginTab ? "LOGIN" : "CREATE ACCOUNT"}
+                            {formLoading ? "PROCESSING..." : isForgot ? "Send reset link" : isLoginTab ? "LOGIN" : "CREATE ACCOUNT"}
                         </button>
 
+                        {isForgot ? (
+                            <button type="button" onClick={() => showTab("login")} className="block mx-auto mt-4 text-xs text-black/65 underline hover:text-primary cursor-pointer">
+                                Back to sign in
+                            </button>
+                        ) : (
                         <p className="text-center text-[11px] text-black/65 mt-4 leading-relaxed">
                             By signing in, you agree to our{" "}
                             <Link to="/terms" onClick={handleClose} className="underline hover:text-primary">
@@ -243,8 +310,9 @@ export default function AuthModal() {
                             </Link>
                             .
                         </p>
+                        )}
 
-                        {demoEnabled && (
+                        {demoEnabled && !isForgot && (
                             <div className="mt-6 pt-5 border-t border-outline-variant/30">
                                 <p className="text-center text-xs text-black/65 mb-3">Or look around with sample data</p>
                                 <DemoButtons compact onSignedIn={handleClose} />
@@ -252,6 +320,8 @@ export default function AuthModal() {
                         )}
                     </div>
                 </form>
+                </>
+                )}
             </div>
         </div>
     );

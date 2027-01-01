@@ -18,6 +18,16 @@ services:
         sync: false
       - key: CLOUDINARY_URL
         sync: false
+      - key: SMTP_HOST
+        value: smtp-relay.brevo.com
+      - key: SMTP_PORT
+        value: "2525"
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASS
+        sync: false
+      - key: EMAIL_FROM
+        sync: false
       - key: FRONTEND_ORIGINS
         value: https://quick-dine-jade.vercel.app
       - key: DEMO_MODE

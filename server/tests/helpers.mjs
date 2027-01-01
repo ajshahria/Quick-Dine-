@@ -9,13 +9,15 @@ import { Booking } from "../dist/models/Booking.js";
 import { AuthSession } from "../dist/models/AuthSession.js";
 import { Review } from "../dist/models/Review.js";
 import { WaitlistEntry } from "../dist/models/WaitlistEntry.js";
+import { PasswordReset } from "../dist/models/PasswordReset.js";
+import { PendingSignup } from "../dist/models/PendingSignup.js";
 import { DemoState } from "../dist/models/DemoState.js";
 import { today } from "../dist/lib/validation.js";
 
 process.env.NODE_ENV = "test";
 process.env.JWT_SECRET = "test-only-secret-with-at-least-32-characters";
 process.env.FRONTEND_ORIGINS = "http://localhost:5173";
-const models = [User, Restaurant, Booking, AuthSession, Review, WaitlistEntry, DemoState];
+const models = [User, Restaurant, Booking, AuthSession, Review, WaitlistEntry, DemoState, PasswordReset, PendingSignup];
 let repl;
 export const contact = {name:"Booking Guest", email:"guest@example.test", phone:"+8801712345678"};
 export const day = (offset = 1) => today(new Date(Date.now() + offset * 86400000));

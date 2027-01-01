@@ -8,6 +8,8 @@ const TITLES: Record<string, string | undefined> = {
     "/dashboard": "My bookings",
     "/owner/dashboard": "Owner dashboard",
     "/admin/dashboard": "Admin console",
+    "/confirm-email": "Confirm your email",
+    "/reset-password": "Choose a new password",
 };
 
 /** Titles each page and starts it at the top. Pages with their own title set it when they load. */

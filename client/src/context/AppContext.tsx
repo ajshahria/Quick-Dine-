@@ -13,7 +13,10 @@ interface AppContextType {
   setAuthModalOpen:(open:boolean) => void; setAuthMode:(mode:AuthMode) => void;
   openAuthModal:(mode?:AuthMode) => void;
   login:(email:string, password:string) => Promise<UserType | null>;
-  register:(name:string, email:string, password:string, phone?:string, role?:"user" | "owner") => Promise<UserType | null>;
+  register:(name:string, email:string, password:string, phone?:string, role?:"user" | "owner") => Promise<boolean>;
+  confirmEmail:(token:string) => Promise<UserType | null>;
+  forgotPassword:(email:string) => Promise<boolean>;
+  resetPassword:(token:string, password:string) => Promise<UserType | null>;
   demoEnabled:boolean;
   demoLogin:(role:Role) => Promise<UserType | null>;
   logout:() => Promise<boolean>;
@@ -40,8 +43,16 @@ export const AppContextProvider = ({ children }: { children:React.ReactNode }) =
     } catch (error) { toast.error(message(error)); return null; }
     finally { setLoading(false); }
   };
+  // Asks for an emailed link. Nobody is signed in until the link is used.
+  const requestEmail = async (path:string, body:Record<string, unknown>) => {
+    try { await api.post(path, body); return true; }
+    catch (error) { toast.error(message(error)); return false; }
+  };
   const login = (email:string, password:string) => authenticate("/auth/login", {email:email.trim().toLowerCase(), password});
-  const register = (name:string, email:string, password:string, phone?:string, role?:"user" | "owner") => authenticate("/auth/register", {name:name.trim(), email:email.trim().toLowerCase(), password, phone:phone?.trim() || undefined, role});
+  const register = (name:string, email:string, password:string, phone?:string, role?:"user" | "owner") => requestEmail("/auth/register", {name:name.trim(), email:email.trim().toLowerCase(), password, phone:phone?.trim() || undefined, role});
+  const confirmEmail = (token:string) => authenticate("/auth/confirm-email", {token});
+  const forgotPassword = (email:string) => requestEmail("/auth/forgot-password", {email:email.trim().toLowerCase()});
+  const resetPassword = (token:string, password:string) => authenticate("/auth/reset-password", {token, password});
   const demoLogin = (role:Role) => authenticate("/auth/demo", {role});
   const logout = async () => {
     sessionRevision.current += 1;
@@ -62,7 +73,7 @@ export const AppContextProvider = ({ children }: { children:React.ReactNode }) =
     api.get<{enabled:boolean}>("/auth/demo").then(({data}) => { if (active) setDemoEnabled(data.enabled === true); }).catch(() => {});
     return () => { active = false; };
   }, []);
-  return <AppContext.Provider value={{user, loading, isAuthenticated:!!user, isAuthModalOpen, authMode, setAuthModalOpen, setAuthMode, openAuthModal, login, register, demoEnabled, demoLogin, logout}}>{children}</AppContext.Provider>;
+  return <AppContext.Provider value={{user, loading, isAuthenticated:!!user, isAuthModalOpen, authMode, setAuthModalOpen, setAuthMode, openAuthModal, login, register, confirmEmail, forgotPassword, resetPassword, demoEnabled, demoLogin, logout}}>{children}</AppContext.Provider>;
 };
 export const useAppContext = () => {
   const context = useContext(AppContext);

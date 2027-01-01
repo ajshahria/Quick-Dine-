@@ -24,7 +24,7 @@ export default defineConfig({
             cwd: "server",
             url: "http://localhost:4180/health/ready",
             timeout: 240_000,
-            env: { DEMO_MODE: "true", PORT: "4180" },
+            env: { DEMO_MODE: "true", PORT: "4180", FRONTEND_ORIGINS: "http://localhost:4173" },
         },
         {
             command: "npm run build && npm run preview -- --port 4173 --strictPort",

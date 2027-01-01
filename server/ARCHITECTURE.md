@@ -53,7 +53,7 @@ This needs a MongoDB replica set, because standalone servers do not support tran
 3. An offer holds real tables for 30 minutes. Availability and booking treat it as taken for everyone else.
 4. A job runs every minute, expires unused offers and passes them on. Each restaurant is handled under its own lock, so several API instances can run the job safely.
 
-Diners see offers in My Bookings. There is no email yet.
+Diners see offers in My Bookings. Email is used only for sign-up confirmation and password resets.
 
 ## Live updates
 
