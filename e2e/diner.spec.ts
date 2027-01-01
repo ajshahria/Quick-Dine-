@@ -19,7 +19,7 @@ test("a visitor finds a restaurant, signs up, books, saves the date and cancels"
     await dialog.getByLabel("FULL NAME").fill("Nadia Rahman");
     await dialog.getByLabel("EMAIL ADDRESS").fill(email);
     await dialog.getByLabel("PHONE NUMBER (OPTIONAL)").fill("01712345678");
-    await dialog.getByLabel("PASSWORD").fill("BrowserTest123!");
+    await dialog.getByLabel("PASSWORD", { exact: true }).fill("BrowserTest123!");
     await dialog.getByRole("button", { name: "CREATE ACCOUNT" }).click();
     await expect(dialog.getByRole("heading", { name: "Check your inbox" })).toBeVisible();
 
@@ -59,7 +59,7 @@ test("a diner who forgot their password sets a new one from the emailed link", a
 
     await other.goto(await emailedLink(other, email));
     await other.getByLabel("NEW PASSWORD", { exact: true }).fill("Changed456!");
-    await other.getByLabel("REPEAT NEW PASSWORD").fill("Changed456!");
+    await other.getByLabel("REPEAT NEW PASSWORD", { exact: true }).fill("Changed456!");
     await other.getByRole("button", { name: "Save new password" }).click();
     await expect(other).toHaveURL(/\/dashboard$/);
     await expect(other.getByText(/Welcome back/)).toBeVisible();
@@ -68,7 +68,7 @@ test("a diner who forgot their password sets a new one from the emailed link", a
     await page.goto("/dashboard");
     await page.getByRole("button", { name: "AUTHENTICATE" }).click();
     await page.getByLabel("EMAIL ADDRESS").fill(email);
-    await page.getByLabel("PASSWORD").fill(password);
+    await page.getByLabel("PASSWORD", { exact: true }).fill(password);
     await page.getByRole("button", { name: "LOGIN", exact: true }).click();
     await expect(page.getByText("Invalid email or password")).toBeVisible();
     await other.context().close();

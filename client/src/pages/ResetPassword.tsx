@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import toast from "react-hot-toast";
 import PageShell from "../components/PageShell.tsx";
+import PasswordInput from "../components/PasswordInput.tsx";
 import { useAppContext } from "../context/AppContext.tsx";
 import { dashboardPath } from "../lib/dashboards.ts";
 
@@ -24,8 +25,8 @@ export default function ResetPassword() {
     };
 
     const fields = [
-        { id: "new-password", label: "NEW PASSWORD", value: password, set: setPassword },
-        { id: "repeat-password", label: "REPEAT NEW PASSWORD", value: repeat, set: setRepeat },
+        { id: "new-password", label: "NEW PASSWORD", name: "new password", value: password, set: setPassword },
+        { id: "repeat-password", label: "REPEAT NEW PASSWORD", name: "repeated password", value: repeat, set: setRepeat },
     ];
 
     return (
@@ -35,18 +36,17 @@ export default function ResetPassword() {
                     <h1 className="font-display text-3xl md:text-4xl text-primary mb-4">Choose a new password</h1>
                     <p className="text-sm text-black/65">Use at least 8 characters. Your other devices will be signed out.</p>
                 </div>
-                {fields.map(({ id, label, value, set }) => (
+                {fields.map(({ id, label, name, value, set }) => (
                     <div key={id} className="space-y-1">
                         <label htmlFor={id} className="block text-left text-[10px] font-medium text-black/65 tracking-wider uppercase">{label}</label>
-                        <input
+                        <PasswordInput
                             id={id}
-                            type="password"
+                            name={name}
                             required
                             minLength={8}
                             autoComplete="new-password"
                             value={value}
                             onChange={(e) => set(e.target.value)}
-                            className="w-full pb-2 pt-1 text-sm bg-transparent border-b border-outline-variant/60 focus:border-secondary focus:outline-none transition-colors"
                         />
                     </div>
                 ))}

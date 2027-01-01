@@ -5,6 +5,7 @@ import { useAppContext } from "../context/AppContext.tsx";
 import { useDialog } from "../lib/useDialog.ts";
 import { pathAfterSignIn } from "../lib/dashboards.ts";
 import DemoButtons from "./DemoButtons.tsx";
+import PasswordInput from "./PasswordInput.tsx";
 import { X, Mail, Lock, User, Phone } from "lucide-react";
 
 const focusOnMount = (element: HTMLElement | null) => element?.focus();
@@ -250,16 +251,16 @@ export default function AuthModal() {
                                     <span className="absolute inset-y-0 left-0 flex items-center pr-3 pointer-events-none text-black/65">
                                         <Lock size={16} />
                                     </span>
-                                    <input
+                                    <PasswordInput
+                                        key={authMode}
                                         id="auth-password"
-                                        type="password"
                                         required
                                         minLength={isLoginTab ? 6 : 8}
                                         autoComplete={isLoginTab ? "current-password" : "new-password"}
                                         value={password}
                                         onChange={(e) => setPassword(e.target.value)}
                                         placeholder="••••••••"
-                                        className="w-full pl-7 pb-2 pt-1 text-sm bg-transparent border-b border-outline-variant/60 focus:border-secondary focus:outline-none transition-colors"
+                                        className="pl-7"
                                     />
                                 </div>
                                 {isLoginTab && (
