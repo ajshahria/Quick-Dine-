@@ -104,3 +104,13 @@ describe("show password",()=>{
     await userEvent.click(screen.getByRole("button",{name:"Show new password"}));expect(first).toHaveAttribute("type","text");
   });
 });
+
+describe("wrong password",()=>{
+  it("keeps what was typed on a page that needs sign-in",async()=>{
+    server.use(http.post("http://localhost/api/auth/login",()=>HttpResponse.json({message:"Invalid email or password"},{status:401})));
+    open("/dashboard");await click("AUTHENTICATE");
+    await userEvent.type(screen.getByLabelText("EMAIL ADDRESS"),"old@example.test");await userEvent.type(screen.getByLabelText("PASSWORD"),"Password123!{Enter}");
+    await screen.findByText("Invalid email or password");await screen.findByRole("button",{name:"LOGIN"});
+    expect(screen.getByLabelText("EMAIL ADDRESS")).toHaveValue("old@example.test");expect(screen.getByLabelText("PASSWORD")).toHaveValue("Password123!");
+  });
+});
