@@ -33,7 +33,6 @@ export const AppContextProvider = ({ children }: { children:React.ReactNode }) =
   const openAuthModal = (mode:AuthMode = "login") => { setAuthMode(mode); setAuthModalOpen(true); };
   const authenticate = async (path:string, body:Record<string, unknown>) => {
     sessionRevision.current += 1;
-    setLoading(true);
     try {
       const { data } = await api.post<UserType>(path, body);
       if (data.isDemo) clearSavedList();

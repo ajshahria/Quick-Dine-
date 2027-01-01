@@ -35,6 +35,8 @@ for (const { label, path } of roles) {
         await page.getByLabel("PASSWORD", { exact: true }).fill("DemoPassword123!");
         await page.getByRole("button", { name: "LOGIN", exact: true }).click();
         await expect(page).toHaveURL(new RegExp(`:4173${path}$`));
+        // The admin page keeps the same address, so wait for the sign-in itself to finish.
+        await expect(page.getByRole("heading", { name: "Login to continue" })).toHaveCount(0);
         await expect(page.getByRole("main").getByRole("heading").first()).toBeVisible();
         await expect(page.getByRole("heading", { name: "Access Denied" })).toHaveCount(0);
         // The session must survive a reload, not just the first render.
